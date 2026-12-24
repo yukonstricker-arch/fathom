@@ -1,0 +1,15 @@
+{
+  "name": "fathom-lang",
+  "version": "1.0.0",
+  "description": "Fathom: a lightweight, fast scripting language where numbers know their units.",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": { "fathom": "bin/fathom.js" },
+  "scripts": {
+    "test": "node tests/run-tests.js",
+    "bench": "node tools/bench.js",
+    "build": "node tools/build-playground.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

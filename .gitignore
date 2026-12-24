@@ -1,0 +1,4 @@
+node_modules/
+*.cpuprofile
+tools/fuzz-failures/
+*.vsix
