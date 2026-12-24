@@ -1,0 +1,64 @@
+# Errors and try/catch.
+
+try {
+  let bad = 3 m + 2 s
+  print("not reached")
+} catch err {
+  print("caught:", err)                 # => caught: cannot add length (m) and time (s)
+}
+
+fn safe_div(a, b) {
+  try { a / b } catch { nil }
+}
+print(safe_div(10, 4), safe_div(1, 0))  # => 2.5 nil
+
+# error() can throw any value
+try {
+  error({code: 404, reason: "not found"})
+} catch e {
+  print(e.code, e.reason)               # => 404 not found
+}
+
+# errors propagate through calls
+fn inner() { error("deep problem") }
+fn outer() { inner() }
+try { outer() } catch e { print(e) }    # => deep problem
+
+# try/catch is a value when used as the last statement of a function
+fn parse_or(s, fallback) {
+  try { num(s) } catch { fallback }
+}
+print(parse_or("12", 0), parse_or("twelve", 0)) # => 12 0
+
+# break and return pass through try
+fn first_ok(xs) {
+  for x in xs {
+    try {
+      if x > 1 { return x * 10 }
+    } catch { }
+  }
+  -1
+}
+print(first_ok([0, 1, 5, 9]))           # => 50
+var n = 0
+while true {
+  try {
+    n += 1
+    if n == 3 { break }
+  } catch { }
+}
+print(n)                                # => 3
+
+# catching a stack overflow
+fn forever(k) { forever(k + 1) }
+try { forever(0) } catch e { print(starts_with(e, "stack overflow")) } # => true
+print("still running")                  # => still running
+
+# assert
+try { assert(1 + 1 == 3, "math is broken") } catch e { print(e) } # => assertion failed: math is broken
+
+# an uncaught error ends the program
+print("before")                         # => before
+let x = [1, 2, 3][5]
+print("after")
+# error: index 5 is out of range for a list of length 3

@@ -1,0 +1,97 @@
+# Functions, closures, pipes.
+
+fn add(a, b) { a + b }
+print(add(2, 3))                       # => 5
+
+# one-line declarations and lambdas
+fn sq(x) x * x
+let cube = fn(x) x * x * x
+print(sq(4), cube(3))                  # => 16 27
+print(cube)                            # => <fn cube>
+print(add, print)                      # => <fn add> <builtin print>
+
+# default parameters (may use earlier parameters)
+fn greet(name, greeting = "hello", punct = "!") { "{greeting}, {name}{punct}" }
+print(greet("ada"))                    # => hello, ada!
+print(greet("ada", "hi"))              # => hi, ada!
+print(greet("ada", "hi", "?"))         # => hi, ada?
+fn box(w, h = w) { w * h }
+print(box(3), box(3, 4))               # => 9 12
+
+# functions may be used before they are declared, and call each other
+print(is_even(10), is_odd(7))          # => true true
+fn is_even(n) { if n == 0 { true } else { is_odd(n - 1) } }
+fn is_odd(n) { if n == 0 { false } else { is_even(n - 1) } }
+
+# recursion
+fn fact(n) { if n <= 1 { 1 } else { n * fact(n - 1) } }
+print(fact(10), fact(20))              # => 3628800 2432902008176640000
+let fib = fn(n) if n < 2 { n } else { fib(n - 1) + fib(n - 2) }
+print(fib(15))                         # => 610
+
+# closures keep their environment
+fn counter() {
+  var n = 0
+  fn() {
+    n += 1
+    n
+  }
+}
+let c1 = counter()
+let c2 = counter()
+c1()
+c1()
+print(c1(), c2())                      # => 3 1
+
+fn make_adder(k) fn(x) x + k
+let add5 = make_adder(5)
+print(add5(10))                        # => 15
+
+# higher-order built-ins
+let nums = [5, 3, 8, 1]
+print(map(nums, fn(x) x * 2))          # => [10, 6, 16, 2]
+print(filter(nums, fn(x) x > 2))       # => [5, 3, 8]
+print(reduce(nums, fn(a, b) a + b))    # => 17
+print(reduce(nums, fn(a, b) a * b, 1)) # => 120
+print(sort(nums), nums)                # => [1, 3, 5, 8] [5, 3, 8, 1]
+print(sort(["pear", "fig", "apple"], fn(s) len(s))) # => ["fig", "pear", "apple"]
+print(any(nums, fn(x) x > 7), all(nums, fn(x) x > 2)) # => true false
+print(map(0..4, sq))                   # => [0, 1, 4, 9]
+
+# pipes: x |> f(a) means f(x, a)
+let result = nums
+  |> filter(fn(x) x > 2)
+  |> map(fn(x) x * 10)
+  |> sum
+print(result)                          # => 160
+print(5 |> add(1) |> sq)               # => 36
+print("a-b-c" |> split("-") |> join("+")) # => a+b+c
+
+# functions with units
+fn kinetic_energy(m, v) { 0.5 * m * v ^ 2 }
+print(kinetic_energy(1200 kg, 30 m/s) to kJ) # => 540 kJ
+fn fall_time(h, g = 9.81 m/s^2) sqrt(2 * h / g)
+print(round(fall_time(20 m), 3))       # => 2.019 s
+
+# returning early, implicit nil
+fn sign(x) {
+  if x > 0 { return 1 }
+  if x < 0 { return -1 }
+  return 0
+}
+print(sign(-5), sign(0), sign(3))      # => -1 0 1
+fn nothing() { }
+print(nothing())                       # => nil
+fn bare_return() { return }
+print(bare_return())                   # => nil
+
+# calling a function value stored in a map or list
+let ops = {double: fn(x) x * 2, neg: fn(x) -x}
+print(ops.double(4), ops["neg"](4))    # => 8 -4
+let fs = [sq, cube]
+print(fs[1](2))                        # => 8
+
+# variables captured before definition are an error only if used too early
+fn uses_later() { later_value * 2 }
+let later_value = 21
+print(uses_later())                    # => 42

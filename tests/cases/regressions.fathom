@@ -1,0 +1,36 @@
+# Regressions found while writing the examples.
+
+# keywords as map keys and field names
+let route = {from: "A", to: "B", in: 1, if: 2}
+print(route.to, route.from, route.in, route["if"])   # => B A 1 2
+print(5 km to m)                                     # => 5000 m
+
+# a function body that starts with `name:` is a map literal
+let pairs = map([1, 2], fn(i) {n: i, sq: i * i})
+print(pairs)                                         # => [{n: 1, sq: 1}, {n: 2, sq: 4}]
+fn point(x, y) {x: x, y: y}
+print(point(3, 4).y)                                 # => 4
+let k = "dyn"
+let f = fn() {[k]: 1}
+print(f())                                           # => {dyn: 1}
+fn empty() {}
+print(empty())                                       # => nil
+fn returns_list() { [1, 2] }
+print(returns_list())                                # => [1, 2]
+
+# fractional powers fall back to SI base units
+let G = 6.674e-11 N*m^2/kg^2
+let v = sqrt(G * 5.972e24 kg / (6791 km))
+print(v)                                             # => 7661.01187378984 m/s
+print(sqrt(1 N*m/kg))                                # => 1 m/s
+print(sqrt(4 J/kg) to km/h)                          # => 7.2 km/h
+print((27 L) ^ (1/3) to cm)                          # => 30 cm
+unit coin
+unit gem = 4 coin
+print(sqrt(16 gem*coin), sqrt(16 gem*coin) to coin)  # => 2 gem 8 coin
+print(1 fathom to ft, 2 fathoms to m)                # => 6 ft 3.6576 m
+
+# ordering agrees with equality across units (12 inch is exactly 1 ft)
+print(12 inch == 1 ft, 12 inch < 1 ft, 1 ft > 12 inch, 12 inch <= 1 ft) # => true false false true
+print(max([12 inch, 1 ft]), min([1 ft, 12 inch]))                       # => 12 inch 1 ft
+print(dim(1 min/mi), dim(1 m*s), dim(1 s^-2), dim(1 m^2*kg/s))         # => time/length length*time 1/time^2 length^2*mass/time

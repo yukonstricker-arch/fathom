@@ -1,0 +1,81 @@
+# Lists, maps, ranges and strings as collections.
+
+let xs = [10, 20, 30, 40]
+print(xs[0], xs[-1], xs[-2], len(xs))       # => 10 40 30 4
+var ys = [1, 2]
+push(ys, 3)
+push(ys, 4, 5)
+print(ys)                                   # => [1, 2, 3, 4, 5]
+print(pop(ys), ys)                          # => 5 [1, 2, 3, 4]
+ys[0] = 100
+ys[-1] += 1
+print(ys)                                   # => [100, 2, 3, 5]
+insert(ys, 1, 99)
+print(ys)                                   # => [100, 99, 2, 3, 5]
+print(remove(ys, 0), ys)                    # => 100 [99, 2, 3, 5]
+print([1, 2] + [3], [0] * 3, [[1, 2], [3]]) # => [1, 2, 3] [0, 0, 0] [[1, 2], [3]]
+print(slice(xs, 1, 3), slice(xs, -2), slice(xs, 2, 100)) # => [20, 30] [30, 40] [30, 40]
+print(reverse(xs), contains(xs, 30), index_of(xs, 30), index_of(xs, 31)) # => [40, 30, 20, 10] true 2 nil
+print(list(0..4), list("abc"), range(0, 10, 3), range(5, 0, -2)) # => [0, 1, 2, 3] ["a", "b", "c"] [0, 3, 6, 9] [5, 3, 1]
+print(zip([1, 2, 3], ["a", "b"]))           # => [[1, "a"], [2, "b"]]
+print(get(xs, 10, "none"), get(xs, 1))      # => none 20
+print([1, [2, 3]] == [1, [2, 3]], [1] == [1, 2]) # => true false
+
+# lists are shared references
+let a = [1, 2]
+let b = a
+push(b, 3)
+print(a)                                    # => [1, 2, 3]
+
+# maps keep insertion order
+var person = {name: "Ada", "favourite number": 7, 1: "one"}
+person.born = 1815
+person["name"] = "Ada Lovelace"
+print(person)                               # => {name: "Ada Lovelace", "favourite number": 7, 1: "one", born: 1815}
+print(person.name, person["favourite number"], person[1]) # => Ada Lovelace 7 one
+print(keys(person))                         # => ["name", "favourite number", 1, "born"]
+print(has(person, "born"), has(person, "died"), get(person, "died", "-")) # => true false -
+print(remove(person, 1), len(person))       # => one 3
+let k = "dyn"
+let m2 = {[k + "amic"]: true, nested: {deep: [1, 2]}}
+print(m2, m2.nested.deep[1])                # => {dynamic: true, nested: {deep: [1, 2]}} 2
+m2.nested.deep[0] = 9
+print(m2.nested)                            # => {deep: [9, 2]}
+var counts = {}
+for w in split("the cat and the hat and the bat") {
+  counts[w] = get(counts, w, 0) + 1
+}
+print(counts)                               # => {the: 3, cat: 1, and: 2, hat: 1, bat: 1}
+print({a: 1, b: 2} == {b: 2, a: 1})         # => true
+print(values({x: 1 m, y: 2 m}) |> sum)      # => 3 m
+
+# a multi-line map literal
+let config = {
+  name: "probe",
+  mass: 12 kg,
+  tags: ["a", "b"],
+}
+print(config.mass * 9.81 m/s^2 to N)        # => 117.72 N
+
+# ranges
+let r = 0..10
+print(len(r), r[3], contains(r, 9), contains(r, 10)) # => 10 3 true false
+print(sum(1..=10), map(1..4, fn(n) n * n))   # => 55 [1, 4, 9]
+
+# strings
+let s = "Hello, World"
+print(s[0], s[-1], len(s))                   # => H d 12
+print(upper(s), lower(s))                    # => HELLO, WORLD hello, world
+print(slice(s, 7), slice(s, 0, 5))           # => World Hello
+print(split("a,b,,c", ","), split("  two   words "), split("abc", "")) # => ["a", "b", "", "c"] ["two", "words"] ["a", "b", "c"]
+print(join([1, 2, 3], ", "), join(["x", "y"])) # => 1, 2, 3 xy
+print(replace("a.b.c", ".", "/"), trim("  pad  ") + "|") # => a/b/c pad|
+print(starts_with(s, "Hell"), ends_with(s, "x"), contains(s, "lo, W")) # => true false true
+print(index_of(s, "World"), reverse("abc"))   # => 7 cba
+print(sort(["b", "a", "C"]))                  # => ["C", "a", "b"]
+
+# nested display of special values
+print([nil, true, 1.5, "q\"uote", 2 km, fn(x) x]) # => [nil, true, 1.5, "q\"uote", 2 km, <fn>]
+var loop = [1]
+push(loop, loop)
+print(loop)                                   # => [1, [...]]
