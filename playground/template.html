@@ -1,0 +1,583 @@
+<title>Fathom Playground</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Nunito:wght@700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600&display=swap">
+<style>
+/* Layout: a one-screen workbench — header, toolbar, then editor | output side by side (stacked on phones). */
+:root {
+  --bg: #eef5f5;
+  --surface: #ffffff;
+  --sunken: #f7fbfb;
+  --ink: #0b1a36;
+  --muted: #4b6173;
+  --line: #d2e2e4;
+  --accent: #0e7490;
+  --accent-ink: #ffffff;
+  --amber: #b45309;
+  --danger: #b42318;
+  --danger-bg: #fdecea;
+  --band: rgba(180, 35, 24, 0.10);
+  --s-kw: #0e6c86;
+  --s-num: #b45309;
+  --s-unit: #0f6b5f;
+  --s-unit-bg: rgba(20, 184, 166, 0.13);
+  --s-str: #2f7d32;
+  --s-interp: #7a4b00;
+  --s-com: #6f8494;
+  --s-fn: #1f4fbf;
+  --s-op: #3c5163;
+  --font-display: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Nunito Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-code: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --code-size: 14px;
+  --code-lh: 22px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #06101f; --surface: #0b1a31; --sunken: #08152a; --ink: #e4f2f1; --muted: #8ea6b6; --line: #1b2f4c;
+    --accent: #2dd4bf; --accent-ink: #04201c; --amber: #fbbf24; --danger: #ff8a7a; --danger-bg: #2a1215;
+    --band: rgba(255, 120, 100, 0.13);
+    --s-kw: #5eead4; --s-num: #fcc96b; --s-unit: #99f6e4; --s-unit-bg: rgba(45, 212, 191, 0.14); --s-str: #a7e3a1;
+    --s-interp: #fde68a; --s-com: #6d8597; --s-fn: #9cc3ff; --s-op: #a9bccb;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #06101f; --surface: #0b1a31; --sunken: #08152a; --ink: #e4f2f1; --muted: #8ea6b6; --line: #1b2f4c;
+  --accent: #2dd4bf; --accent-ink: #04201c; --amber: #fbbf24; --danger: #ff8a7a; --danger-bg: #2a1215;
+  --band: rgba(255, 120, 100, 0.13);
+  --s-kw: #5eead4; --s-num: #fcc96b; --s-unit: #99f6e4; --s-unit-bg: rgba(45, 212, 191, 0.14); --s-str: #a7e3a1;
+  --s-interp: #fde68a; --s-com: #6d8597; --s-fn: #9cc3ff; --s-op: #a9bccb;
+  color-scheme: dark;
+}
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; }
+.app {
+  height: 100%; display: flex; flex-direction: column; gap: 12px;
+  padding-block: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  box-sizing: border-box; max-width: 1500px; margin: 0 auto;
+}
+
+/* header */
+.top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.brand svg { flex: none; border-radius: 9px; }
+.wordmark { font-family: var(--font-display); font-weight: 800; font-size: 26px; letter-spacing: -0.5px; line-height: 1; }
+.tagline { color: var(--muted); font-size: 14px; margin: 0; flex: 1 1 260px; min-width: 0; }
+.tagline b { color: var(--ink); font-weight: 600; }
+
+/* toolbar */
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bar label { font-size: 13px; color: var(--muted); }
+select, button {
+  font: 600 14px var(--font-body); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+}
+select:focus-visible, button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.run { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); display: inline-flex; align-items: center; gap: 8px; }
+button.run:disabled { opacity: 0.55; cursor: default; }
+button:disabled { cursor: default; opacity: 0.5; }
+kbd { font: 500 11px var(--font-code); padding: 1px 5px; border-radius: 4px; border: 1px solid currentColor; opacity: 0.75; }
+.status { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.status.ok::before, .status.bad::before, .status.busy::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px;
+}
+.status.ok::before { background: var(--accent); }
+.status.bad::before { background: var(--danger); }
+.status.busy::before { background: var(--amber); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+/* panes */
+.panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+.pane { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.pane-head { display: flex; align-items: center; gap: 4px; padding: 6px 8px 0; border-bottom: 1px solid var(--line); }
+.tab { border: 0; background: none; border-radius: 0; padding: 8px 10px; font-size: 13px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.pane-head .hint { margin-left: auto; font-size: 12px; color: var(--muted); padding-right: 6px; }
+
+/* editor */
+.editor { position: relative; flex: 1; min-height: 0; display: flex; background: var(--sunken); }
+.gutter {
+  flex: none; width: 46px; overflow: hidden; padding: 12px 0; box-sizing: border-box;
+  font: var(--code-size)/var(--code-lh) var(--font-code); color: var(--muted); text-align: right;
+  border-right: 1px solid var(--line); user-select: none; font-variant-numeric: tabular-nums;
+}
+.gutter div { padding-right: 10px; position: relative; opacity: 0.6; }
+.gutter div.fathom { opacity: 1; }
+.gutter div.fathom::after { content: ""; position: absolute; right: -1px; top: 50%; width: 6px; border-top: 2px solid var(--accent); }
+.gutter div.err { color: var(--danger); opacity: 1; font-weight: 500; }
+.code { position: relative; flex: 1; min-width: 0; }
+.code pre, .code textarea {
+  position: absolute; inset: 0; margin: 0; border: 0; box-sizing: border-box;
+  padding: 12px 14px; font: var(--code-size)/var(--code-lh) var(--font-code);
+  white-space: pre; tab-size: 2; overflow: auto; letter-spacing: 0;
+  font-variant-ligatures: none;
+}
+.code pre { color: var(--ink); overflow: hidden; pointer-events: none; }
+.code textarea {
+  color: transparent; background: transparent; caret-color: var(--ink); resize: none; outline: none;
+  -webkit-text-fill-color: transparent;
+}
+.code textarea::selection { background: rgba(45, 212, 191, 0.28); -webkit-text-fill-color: transparent; }
+.errband { position: absolute; left: 0; right: 0; height: var(--code-lh); background: var(--band); pointer-events: none; }
+.k { color: var(--s-kw); }
+.n { color: var(--s-num); }
+.u { color: var(--s-unit); background: var(--s-unit-bg); border-radius: 3px; }
+.s { color: var(--s-str); }
+.i { color: var(--s-interp); }
+.c { color: var(--s-com); font-style: italic; }
+.f { color: var(--s-fn); }
+.o { color: var(--s-op); }
+
+/* output */
+.out {
+  flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 12px 14px;
+  font: var(--code-size)/var(--code-lh) var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.out .err { display: block; color: var(--danger); background: var(--danger-bg); border-radius: 8px; padding: 8px 10px; margin-top: 6px; white-space: pre-wrap; }
+.out .note { color: var(--muted); font-style: italic; }
+.ref { flex: 1; min-height: 0; overflow: auto; padding: 14px 18px 20px; font-size: 14px; line-height: 1.55; }
+.ref h2 { font: 800 15px var(--font-display); margin: 18px 0 6px; letter-spacing: 0.2px; }
+.ref h2:first-child { margin-top: 0; }
+.ref p { margin: 0 0 8px; max-width: 62ch; color: var(--muted); }
+.ref table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.ref td { border-top: 1px solid var(--line); padding: 5px 8px 5px 0; vertical-align: top; }
+.ref td:first-child { width: 42%; }
+.ref code { font: 13px var(--font-code); color: var(--ink); }
+
+@media (max-width: 820px) {
+  html, body { height: auto; }
+  .app { height: auto; }
+  .panes { grid-template-columns: minmax(0, 1fr); }
+  .editor { height: 56vh; flex: none; }
+  .out, .ref { height: 40vh; flex: none; }
+  .status { margin-left: 0; flex-basis: 100%; }
+  .pane-head .hint, .run kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .status.busy::before { animation: none; } }
+</style>
+
+<div class="app">
+  <header class="top">
+    <a class="brand" href="#" aria-label="Fathom">
+      <!--@MARK@-->
+      <span class="wordmark">fathom</span>
+    </a>
+    <p class="tagline">A lightweight scripting language where <b>numbers know their units</b>. Edit the code and run it.</p>
+  </header>
+
+  <div class="bar" role="toolbar" aria-label="Playground controls">
+    <label for="example">Example</label>
+    <select id="example"></select>
+    <button class="run" id="run" type="button">Run <kbd>Ctrl ↵</kbd></button>
+    <button id="stop" type="button" disabled>Stop</button>
+    <span class="status" id="status" role="status" aria-live="polite"></span>
+  </div>
+
+  <main class="panes">
+    <section class="pane" aria-label="Code editor">
+      <div class="pane-head">
+        <span class="tab" aria-selected="true" id="file-name">hello.fathom</span>
+        <span class="hint">Tab indents · Esc then Tab leaves the editor</span>
+      </div>
+      <div class="editor">
+        <div class="gutter" id="gutter" aria-hidden="true"></div>
+        <div class="code">
+          <div class="errband" id="errband" hidden></div>
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Fathom source code"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" aria-label="Output and reference">
+      <div class="pane-head" role="tablist">
+        <button class="tab" role="tab" id="tab-out" aria-selected="true" aria-controls="output" type="button">Output</button>
+        <button class="tab" role="tab" id="tab-ref" aria-selected="false" aria-controls="reference" type="button">Quick reference</button>
+      </div>
+      <pre class="out" id="output" role="tabpanel" aria-labelledby="tab-out" tabindex="0"></pre>
+      <div class="ref" id="reference" role="tabpanel" aria-labelledby="tab-ref" hidden>
+        <h2>Units</h2>
+        <p>Write a unit right after a number, with no spaces inside the unit. Convert with <code>to</code>.</p>
+        <table>
+          <tr><td><code>5 km + 300 m</code></td><td><code>5.3 km</code> — the left unit wins</td></tr>
+          <tr><td><code>100 km / 2 h</code></td><td><code>50 km/h</code></td></tr>
+          <tr><td><code>60 km/h to m/s</code></td><td><code>16.6666666666667 m/s</code></td></tr>
+          <tr><td><code>1.5 GB / (100 Mbps) to s</code></td><td><code>120 s</code></td></tr>
+          <tr><td><code>sqrt(16 m^2)</code></td><td><code>4 m</code></td></tr>
+          <tr><td><code>3 m + 2 s</code></td><td>error: cannot add length and time</td></tr>
+          <tr><td><code>sin(30 deg)</code></td><td><code>0.5</code></td></tr>
+          <tr><td><code>unit usd</code><br><code>unit eur = 1.08 usd</code></td><td>your own units</td></tr>
+          <tr><td><code>celsius(20)</code>, <code>to_celsius(t)</code></td><td>offset temperatures are functions</td></tr>
+          <tr><td><code>magnitude(q)</code>, <code>unit_of(q)</code>, <code>dim(q)</code></td><td><code>72</code>, <code>"km/h"</code>, <code>"speed"</code></td></tr>
+        </table>
+        <h2>Language</h2>
+        <table>
+          <tr><td><code>let x = 1</code> · <code>var y = 2</code></td><td>constant · variable</td></tr>
+          <tr><td><code>fn area(w, h) { w * h }</code></td><td>the last expression is returned</td></tr>
+          <tr><td><code>fn(x) x * 2</code></td><td>a lambda</td></tr>
+          <tr><td><code>if a > b { a } else { b }</code></td><td><code>if</code> is an expression</td></tr>
+          <tr><td><code>for i, x in [10, 20] { }</code></td><td>lists, ranges <code>0..10</code>, maps, strings</td></tr>
+          <tr><td><code>while n > 0 { n -= 1 }</code></td><td><code>break</code>, <code>continue</code></td></tr>
+          <tr><td><code>xs |> map(f) |> sum</code></td><td>pipe: <code>x |> f(a)</code> is <code>f(x, a)</code></td></tr>
+          <tr><td><code>"total: {x to km}"</code></td><td>string interpolation</td></tr>
+          <tr><td><code>{name: "Ada"}.name</code></td><td>maps</td></tr>
+          <tr><td><code>try { … } catch e { … }</code></td><td>errors; also <code>error(v)</code>, <code>assert(c)</code></td></tr>
+          <tr><td><code>a ?? b</code> · <code>and or not</code></td><td>nil default · logic on true/false only</td></tr>
+        </table>
+        <h2>Built-in functions</h2>
+        <p id="builtin-list"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script type="text/plain" id="worker-source">/*@WORKER_SOURCE@*/</script>
+<script>
+(() => {
+  'use strict';
+  const EXAMPLES = /*@EXAMPLES@*/;
+  const BUILTINS = new Set(/*@BUILTINS@*/);
+  const KEYWORDS = new Set(['let', 'var', 'fn', 'return', 'if', 'else', 'while', 'for', 'in', 'break', 'continue', 'true', 'false', 'nil', 'and', 'or', 'not', 'to', 'unit', 'try', 'catch']);
+  const STORE_KEY = 'fathom-playground-v1';
+
+  const $ = (id) => document.getElementById(id);
+  const src = $('source'), hl = $('highlight'), gutter = $('gutter'), out = $('output');
+  const runBtn = $('run'), stopBtn = $('stop'), status = $('status'), select = $('example');
+  const errband = $('errband');
+
+  // --- syntax highlighting -------------------------------------------------
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const ATOM = '(?:[A-Za-z_\\u00b5\\u03bc\\u03a9][A-Za-z0-9_\\u00b5\\u03bc\\u03a9]*(?:\\^-?\\d+|[\\u00b2\\u00b3\\u00b9\\u2070-\\u2079\\u207b]+)?)';
+  const UNIT_RE = new RegExp(`^(?:${ATOM}|\\(${ATOM}(?:[*/\\u00b7]${ATOM})*\\))(?:[*/\\u00b7](?:${ATOM}|\\(${ATOM}(?:[*/\\u00b7]${ATOM})*\\)))*`);
+  const NUM_RE = /^(?:\d[\d_]*(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?/;
+  const ID_RE = /^[A-Za-z_À-￿][A-Za-z0-9_À-￿]*/;
+
+  function unitAt(text, i) {
+    const m = UNIT_RE.exec(text.slice(i, i + 80));
+    if (!m) return 0;
+    const word = /^[A-Za-z_]\w*/.exec(m[0]);
+    if (word && KEYWORDS.has(word[0]) && word[0].length === m[0].length) return 0;
+    return m[0].length;
+  }
+
+  function highlight(text) {
+    let html = '';
+    let i = 0;
+    const n = text.length;
+    let prevWord = '';
+    while (i < n) {
+      const ch = text[i];
+      if (ch === '#') {
+        let j = text.indexOf('\n', i);
+        if (j < 0) j = n;
+        html += `<span class="c">${esc(text.slice(i, j))}</span>`;
+        i = j;
+        continue;
+      }
+      if (ch === '"') {
+        let j = i + 1;
+        let piece = '"';
+        let s = '<span class="s">';
+        while (j < n && text[j] !== '"') {
+          if (text[j] === '\\' && j + 1 < n) { piece += text[j] + text[j + 1]; j += 2; continue; }
+          if (text[j] === '{') {
+            let depth = 1, k = j + 1;
+            while (k < n && depth > 0) { if (text[k] === '{') depth++; else if (text[k] === '}') depth--; if (depth > 0) k++; }
+            s += esc(piece) + `<span class="i">{</span>${highlight(text.slice(j + 1, k))}<span class="i">}</span>`;
+            piece = '';
+            j = k + 1;
+            continue;
+          }
+          piece += text[j];
+          j++;
+        }
+        if (j < n) { piece += '"'; j++; }
+        html += s + esc(piece) + '</span>';
+        i = j;
+        prevWord = '';
+        continue;
+      }
+      const num = NUM_RE.exec(text.slice(i, i + 40));
+      if (num && !(ID_RE.test(text[i - 1] || ''))) {
+        html += `<span class="n">${esc(num[0])}</span>`;
+        i += num[0].length;
+        let sp = 0;
+        while (text[i + sp] === ' ' || text[i + sp] === '\t') sp++;
+        const ulen = unitAt(text, i + sp);
+        if (ulen) {
+          html += text.slice(i, i + sp) + `<span class="u">${esc(text.slice(i + sp, i + sp + ulen))}</span>`;
+          i += sp + ulen;
+        }
+        prevWord = '';
+        continue;
+      }
+      const id = ID_RE.exec(text.slice(i, i + 64));
+      if (id) {
+        const w = id[0];
+        let cls = '';
+        if (KEYWORDS.has(w) && text[i - 1] !== '.' && !(w === 'to' && /^\s*:/.test(text.slice(i + 2, i + 6)))) cls = 'k';
+        else if (BUILTINS.has(w) || /^\s*\(/.test(text.slice(i + w.length, i + w.length + 3))) cls = 'f';
+        html += cls ? `<span class="${cls}">${esc(w)}</span>` : esc(w);
+        i += w.length;
+        if (cls === 'k' && w === 'to') {
+          let sp = 0;
+          while (text[i + sp] === ' ') sp++;
+          const ulen = unitAt(text, i + sp);
+          if (ulen) {
+            html += text.slice(i, i + sp) + `<span class="u">${esc(text.slice(i + sp, i + sp + ulen))}</span>`;
+            i += sp + ulen;
+          }
+        }
+        prevWord = w;
+        continue;
+      }
+      if ('+-*/%^=<>!?|.:'.includes(ch)) {
+        html += `<span class="o">${esc(ch)}</span>`;
+        i++;
+        continue;
+      }
+      html += esc(ch);
+      i++;
+    }
+    void prevWord;
+    return html;
+  }
+
+  // --- editor -------------------------------------------------------------
+  let errorLine = 0;
+
+  function lineCount(text) {
+    let c = 1;
+    for (let k = 0; k < text.length; k++) if (text.charCodeAt(k) === 10) c++;
+    return c;
+  }
+
+  function renderGutter() {
+    const lines = lineCount(src.value);
+    let g = '';
+    for (let k = 1; k <= lines; k++) {
+      const cls = [k % 6 === 0 ? 'fathom' : '', k === errorLine ? 'err' : ''].filter(Boolean).join(' ');
+      g += `<div${cls ? ` class="${cls}"` : ''}>${k}</div>`;
+    }
+    gutter.innerHTML = g;
+  }
+
+  function render() {
+    hl.innerHTML = highlight(src.value) + '\n';
+    renderGutter();
+    syncScroll();
+  }
+
+  function syncScroll() {
+    hl.scrollTop = src.scrollTop;
+    hl.scrollLeft = src.scrollLeft;
+    gutter.scrollTop = src.scrollTop;
+    if (errorLine) {
+      const lh = parseFloat(getComputedStyle(src).lineHeight) || 22;
+      const padTop = parseFloat(getComputedStyle(src).paddingTop) || 12;
+      errband.style.top = `${padTop + (errorLine - 1) * lh - src.scrollTop}px`;
+    }
+  }
+
+  function setErrorLine(line) {
+    errorLine = line;
+    errband.hidden = !line;
+    renderGutter();
+    syncScroll();
+  }
+
+  let escPressed = false;
+  src.addEventListener('input', () => {
+    if (errorLine) setErrorLine(0);
+    render();
+    saveDraft();
+  });
+  src.addEventListener('scroll', syncScroll);
+  src.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      run();
+      return;
+    }
+    if (e.key === 'Escape') { escPressed = true; return; }
+    if (e.key === 'Tab' && !escPressed && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      const { selectionStart: a, selectionEnd: b, value } = src;
+      if (e.shiftKey) {
+        const lineStart = value.lastIndexOf('\n', a - 1) + 1;
+        const m = /^ {1,2}/.exec(value.slice(lineStart));
+        if (m) {
+          src.setRangeText('', lineStart, lineStart + m[0].length, 'preserve');
+          src.selectionStart = src.selectionEnd = Math.max(lineStart, a - m[0].length);
+        }
+      } else {
+        src.setRangeText('  ', a, b, 'end');
+      }
+      src.dispatchEvent(new Event('input'));
+      return;
+    }
+    escPressed = false;
+    if (e.key === 'Enter' && !e.shiftKey) {
+      // keep the indentation of the current line, one level deeper after '{'
+      const { selectionStart: a, selectionEnd: b, value } = src;
+      const lineStart = value.lastIndexOf('\n', a - 1) + 1;
+      const indent = /^[ \t]*/.exec(value.slice(lineStart, a))[0];
+      const before = value.slice(lineStart, a).trimEnd();
+      const extra = before.endsWith('{') || before.endsWith('[') || before.endsWith('(') ? '  ' : '';
+      e.preventDefault();
+      src.setRangeText('\n' + indent + extra, a, b, 'end');
+      src.dispatchEvent(new Event('input'));
+    }
+  });
+
+  // --- examples & drafts --------------------------------------------------
+  for (const ex of EXAMPLES) {
+    const o = document.createElement('option');
+    o.value = ex.name;
+    o.textContent = ex.name.replace(/_/g, ' ');
+    select.appendChild(o);
+  }
+
+  function loadDraft() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      if (d && typeof d.code === 'string' && EXAMPLES.some((x) => x.name === d.example)) return d;
+    } catch (e) { /* storage unavailable */ }
+    return null;
+  }
+  function saveDraft() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ example: select.value, code: src.value })); } catch (e) { /* ignore */ }
+  }
+
+  function showExample(name, code) {
+    const ex = EXAMPLES.find((x) => x.name === name) || EXAMPLES[0];
+    select.value = ex.name;
+    $('file-name').textContent = ex.name + '.fathom';
+    src.value = code ?? ex.source;
+    src.scrollTop = 0;
+    setErrorLine(0);
+    render();
+  }
+
+  select.addEventListener('change', () => {
+    showExample(select.value);
+    saveDraft();
+    run();
+  });
+
+  // --- running ------------------------------------------------------------
+  const workerUrl = URL.createObjectURL(new Blob([$('worker-source').textContent], { type: 'text/javascript' }));
+  let worker = null;
+  let timer = null;
+  let started = 0;
+
+  function setStatus(text, kind) {
+    status.textContent = text;
+    status.className = 'status ' + (kind || '');
+  }
+
+  function fmtMs(ms) {
+    return ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(2)} s`;
+  }
+
+  function finish() {
+    if (worker) worker.terminate();
+    worker = null;
+    clearInterval(timer);
+    runBtn.disabled = false;
+    stopBtn.disabled = true;
+  }
+
+  function appendText(text) {
+    out.appendChild(document.createTextNode(text));
+  }
+
+  function run() {
+    finish();
+    showTab('out');
+    out.textContent = '';
+    setErrorLine(0);
+    runBtn.disabled = true;
+    stopBtn.disabled = false;
+    started = performance.now();
+    setStatus('Running…', 'busy');
+    timer = setInterval(() => setStatus(`Running… ${fmtMs(performance.now() - started)}`, 'busy'), 200);
+    try {
+      worker = new Worker(workerUrl);
+    } catch (e) {
+      finish();
+      setStatus('Could not start the interpreter in this browser', 'bad');
+      return;
+    }
+    worker.onmessage = (ev) => {
+      const m = ev.data;
+      if (m.type === 'out') {
+        appendText(m.text);
+        out.scrollTop = out.scrollHeight;
+      } else if (m.type === 'done') {
+        finish();
+        if (m.ok) {
+          if (!out.textContent) {
+            const note = document.createElement('span');
+            note.className = 'note';
+            note.textContent = 'The program finished without printing anything. Use print(...) to show values.';
+            out.appendChild(note);
+          }
+          setStatus(`Finished in ${fmtMs(m.ms)}`, 'ok');
+        } else {
+          const e = document.createElement('span');
+          e.className = 'err';
+          e.textContent = m.error;
+          out.appendChild(e);
+          e.scrollIntoView({ block: 'nearest' });
+          setErrorLine(m.line || 0);
+          setStatus(m.line ? `Error on line ${m.line}` : 'Error', 'bad');
+        }
+      }
+    };
+    worker.onerror = (ev) => {
+      ev.preventDefault();
+      finish();
+      const e = document.createElement('span');
+      e.className = 'err';
+      e.textContent = 'The interpreter stopped unexpectedly' + (ev.message ? `: ${ev.message}` : '.');
+      out.appendChild(e);
+      setStatus('Stopped', 'bad');
+    };
+    worker.postMessage({ source: src.value });
+  }
+
+  runBtn.addEventListener('click', run);
+  stopBtn.addEventListener('click', () => {
+    finish();
+    const note = document.createElement('span');
+    note.className = 'note';
+    note.textContent = (out.textContent ? '\n' : '') + `Stopped after ${fmtMs(performance.now() - started)}.`;
+    out.appendChild(note);
+    setStatus('Stopped', 'bad');
+  });
+
+  // --- tabs ----------------------------------------------------------------
+  function showTab(which) {
+    const isOut = which === 'out';
+    $('tab-out').setAttribute('aria-selected', String(isOut));
+    $('tab-ref').setAttribute('aria-selected', String(!isOut));
+    out.hidden = !isOut;
+    $('reference').hidden = isOut;
+  }
+  $('tab-out').addEventListener('click', () => showTab('out'));
+  $('tab-ref').addEventListener('click', () => showTab('ref'));
+  $('builtin-list').innerHTML = [...BUILTINS].sort().map((b) => `<code>${esc(b)}</code>`).join(', ');
+
+  // --- start ---------------------------------------------------------------
+  const draft = loadDraft();
+  showExample(draft ? draft.example : EXAMPLES[0].name, draft ? draft.code : undefined);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+  run();
+})();
+</script>

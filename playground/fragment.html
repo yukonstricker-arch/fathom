@@ -1,0 +1,4806 @@
+<title>Fathom Playground</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Nunito:wght@700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600&display=swap">
+<style>
+/* Layout: a one-screen workbench — header, toolbar, then editor | output side by side (stacked on phones). */
+:root {
+  --bg: #eef5f5;
+  --surface: #ffffff;
+  --sunken: #f7fbfb;
+  --ink: #0b1a36;
+  --muted: #4b6173;
+  --line: #d2e2e4;
+  --accent: #0e7490;
+  --accent-ink: #ffffff;
+  --amber: #b45309;
+  --danger: #b42318;
+  --danger-bg: #fdecea;
+  --band: rgba(180, 35, 24, 0.10);
+  --s-kw: #0e6c86;
+  --s-num: #b45309;
+  --s-unit: #0f6b5f;
+  --s-unit-bg: rgba(20, 184, 166, 0.13);
+  --s-str: #2f7d32;
+  --s-interp: #7a4b00;
+  --s-com: #6f8494;
+  --s-fn: #1f4fbf;
+  --s-op: #3c5163;
+  --font-display: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Nunito Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-code: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --code-size: 14px;
+  --code-lh: 22px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #06101f; --surface: #0b1a31; --sunken: #08152a; --ink: #e4f2f1; --muted: #8ea6b6; --line: #1b2f4c;
+    --accent: #2dd4bf; --accent-ink: #04201c; --amber: #fbbf24; --danger: #ff8a7a; --danger-bg: #2a1215;
+    --band: rgba(255, 120, 100, 0.13);
+    --s-kw: #5eead4; --s-num: #fcc96b; --s-unit: #99f6e4; --s-unit-bg: rgba(45, 212, 191, 0.14); --s-str: #a7e3a1;
+    --s-interp: #fde68a; --s-com: #6d8597; --s-fn: #9cc3ff; --s-op: #a9bccb;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #06101f; --surface: #0b1a31; --sunken: #08152a; --ink: #e4f2f1; --muted: #8ea6b6; --line: #1b2f4c;
+  --accent: #2dd4bf; --accent-ink: #04201c; --amber: #fbbf24; --danger: #ff8a7a; --danger-bg: #2a1215;
+  --band: rgba(255, 120, 100, 0.13);
+  --s-kw: #5eead4; --s-num: #fcc96b; --s-unit: #99f6e4; --s-unit-bg: rgba(45, 212, 191, 0.14); --s-str: #a7e3a1;
+  --s-interp: #fde68a; --s-com: #6d8597; --s-fn: #9cc3ff; --s-op: #a9bccb;
+  color-scheme: dark;
+}
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; }
+.app {
+  height: 100%; display: flex; flex-direction: column; gap: 12px;
+  padding-block: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  box-sizing: border-box; max-width: 1500px; margin: 0 auto;
+}
+
+/* header */
+.top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.brand svg { flex: none; border-radius: 9px; }
+.wordmark { font-family: var(--font-display); font-weight: 800; font-size: 26px; letter-spacing: -0.5px; line-height: 1; }
+.tagline { color: var(--muted); font-size: 14px; margin: 0; flex: 1 1 260px; min-width: 0; }
+.tagline b { color: var(--ink); font-weight: 600; }
+
+/* toolbar */
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bar label { font-size: 13px; color: var(--muted); }
+select, button {
+  font: 600 14px var(--font-body); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+}
+select:focus-visible, button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.run { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); display: inline-flex; align-items: center; gap: 8px; }
+button.run:disabled { opacity: 0.55; cursor: default; }
+button:disabled { cursor: default; opacity: 0.5; }
+kbd { font: 500 11px var(--font-code); padding: 1px 5px; border-radius: 4px; border: 1px solid currentColor; opacity: 0.75; }
+.status { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.status.ok::before, .status.bad::before, .status.busy::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px;
+}
+.status.ok::before { background: var(--accent); }
+.status.bad::before { background: var(--danger); }
+.status.busy::before { background: var(--amber); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+/* panes */
+.panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+.pane { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.pane-head { display: flex; align-items: center; gap: 4px; padding: 6px 8px 0; border-bottom: 1px solid var(--line); }
+.tab { border: 0; background: none; border-radius: 0; padding: 8px 10px; font-size: 13px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.pane-head .hint { margin-left: auto; font-size: 12px; color: var(--muted); padding-right: 6px; }
+
+/* editor */
+.editor { position: relative; flex: 1; min-height: 0; display: flex; background: var(--sunken); }
+.gutter {
+  flex: none; width: 46px; overflow: hidden; padding: 12px 0; box-sizing: border-box;
+  font: var(--code-size)/var(--code-lh) var(--font-code); color: var(--muted); text-align: right;
+  border-right: 1px solid var(--line); user-select: none; font-variant-numeric: tabular-nums;
+}
+.gutter div { padding-right: 10px; position: relative; opacity: 0.6; }
+.gutter div.fathom { opacity: 1; }
+.gutter div.fathom::after { content: ""; position: absolute; right: -1px; top: 50%; width: 6px; border-top: 2px solid var(--accent); }
+.gutter div.err { color: var(--danger); opacity: 1; font-weight: 500; }
+.code { position: relative; flex: 1; min-width: 0; }
+.code pre, .code textarea {
+  position: absolute; inset: 0; margin: 0; border: 0; box-sizing: border-box;
+  padding: 12px 14px; font: var(--code-size)/var(--code-lh) var(--font-code);
+  white-space: pre; tab-size: 2; overflow: auto; letter-spacing: 0;
+  font-variant-ligatures: none;
+}
+.code pre { color: var(--ink); overflow: hidden; pointer-events: none; }
+.code textarea {
+  color: transparent; background: transparent; caret-color: var(--ink); resize: none; outline: none;
+  -webkit-text-fill-color: transparent;
+}
+.code textarea::selection { background: rgba(45, 212, 191, 0.28); -webkit-text-fill-color: transparent; }
+.errband { position: absolute; left: 0; right: 0; height: var(--code-lh); background: var(--band); pointer-events: none; }
+.k { color: var(--s-kw); }
+.n { color: var(--s-num); }
+.u { color: var(--s-unit); background: var(--s-unit-bg); border-radius: 3px; }
+.s { color: var(--s-str); }
+.i { color: var(--s-interp); }
+.c { color: var(--s-com); font-style: italic; }
+.f { color: var(--s-fn); }
+.o { color: var(--s-op); }
+
+/* output */
+.out {
+  flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 12px 14px;
+  font: var(--code-size)/var(--code-lh) var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.out .err { display: block; color: var(--danger); background: var(--danger-bg); border-radius: 8px; padding: 8px 10px; margin-top: 6px; white-space: pre-wrap; }
+.out .note { color: var(--muted); font-style: italic; }
+.ref { flex: 1; min-height: 0; overflow: auto; padding: 14px 18px 20px; font-size: 14px; line-height: 1.55; }
+.ref h2 { font: 800 15px var(--font-display); margin: 18px 0 6px; letter-spacing: 0.2px; }
+.ref h2:first-child { margin-top: 0; }
+.ref p { margin: 0 0 8px; max-width: 62ch; color: var(--muted); }
+.ref table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.ref td { border-top: 1px solid var(--line); padding: 5px 8px 5px 0; vertical-align: top; }
+.ref td:first-child { width: 42%; }
+.ref code { font: 13px var(--font-code); color: var(--ink); }
+
+@media (max-width: 820px) {
+  html, body { height: auto; }
+  .app { height: auto; }
+  .panes { grid-template-columns: minmax(0, 1fr); }
+  .editor { height: 56vh; flex: none; }
+  .out, .ref { height: 40vh; flex: none; }
+  .status { margin-left: 0; flex-basis: 100%; }
+  .pane-head .hint, .run kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .status.busy::before { animation: none; } }
+</style>
+
+<div class="app">
+  <header class="top">
+    <a class="brand" href="#" aria-label="Fathom">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="36" height="36" aria-hidden="true">
+  
+  <defs>
+    <linearGradient id="fathom-sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1CC8B4"/>
+      <stop offset="0.42" stop-color="#0E7490"/>
+      <stop offset="1" stop-color="#0B1A36"/>
+    </linearGradient>
+    <linearGradient id="fathom-lead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFE3A3"/>
+      <stop offset="0.55" stop-color="#FBBF24"/>
+      <stop offset="1" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <!-- deep water -->
+  <rect width="128" height="128" rx="28" fill="url(#fathom-sea)"/>
+  <!-- the lead line, with alternating fathom marks -->
+  <path d="M64 15 V86" stroke="#F2FBFA" stroke-width="4" stroke-linecap="round"/>
+  <path d="M64 54 H74 M54 66 H64 M64 78 H74" stroke="#F2FBFA" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- the surface -->
+  <path d="M12 38 Q23 29 34 38 T56 38 T78 38 T100 38 T122 38" fill="none" stroke="#F2FBFA" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- the plumb bob: a cap and a cone -->
+  <rect x="59" y="83" width="10" height="6" rx="2" fill="#D97706"/>
+  <path d="M53.5 89.5 H74.5 Q78 89.5 77 93 L66.2 114.5 Q64 118.4 61.8 114.5 L51 93 Q50 89.5 53.5 89.5 Z" fill="url(#fathom-lead)"/>
+</svg>
+
+      <span class="wordmark">fathom</span>
+    </a>
+    <p class="tagline">A lightweight scripting language where <b>numbers know their units</b>. Edit the code and run it.</p>
+  </header>
+
+  <div class="bar" role="toolbar" aria-label="Playground controls">
+    <label for="example">Example</label>
+    <select id="example"></select>
+    <button class="run" id="run" type="button">Run <kbd>Ctrl ↵</kbd></button>
+    <button id="stop" type="button" disabled>Stop</button>
+    <span class="status" id="status" role="status" aria-live="polite"></span>
+  </div>
+
+  <main class="panes">
+    <section class="pane" aria-label="Code editor">
+      <div class="pane-head">
+        <span class="tab" aria-selected="true" id="file-name">hello.fathom</span>
+        <span class="hint">Tab indents · Esc then Tab leaves the editor</span>
+      </div>
+      <div class="editor">
+        <div class="gutter" id="gutter" aria-hidden="true"></div>
+        <div class="code">
+          <div class="errband" id="errband" hidden></div>
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Fathom source code"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" aria-label="Output and reference">
+      <div class="pane-head" role="tablist">
+        <button class="tab" role="tab" id="tab-out" aria-selected="true" aria-controls="output" type="button">Output</button>
+        <button class="tab" role="tab" id="tab-ref" aria-selected="false" aria-controls="reference" type="button">Quick reference</button>
+      </div>
+      <pre class="out" id="output" role="tabpanel" aria-labelledby="tab-out" tabindex="0"></pre>
+      <div class="ref" id="reference" role="tabpanel" aria-labelledby="tab-ref" hidden>
+        <h2>Units</h2>
+        <p>Write a unit right after a number, with no spaces inside the unit. Convert with <code>to</code>.</p>
+        <table>
+          <tr><td><code>5 km + 300 m</code></td><td><code>5.3 km</code> — the left unit wins</td></tr>
+          <tr><td><code>100 km / 2 h</code></td><td><code>50 km/h</code></td></tr>
+          <tr><td><code>60 km/h to m/s</code></td><td><code>16.6666666666667 m/s</code></td></tr>
+          <tr><td><code>1.5 GB / (100 Mbps) to s</code></td><td><code>120 s</code></td></tr>
+          <tr><td><code>sqrt(16 m^2)</code></td><td><code>4 m</code></td></tr>
+          <tr><td><code>3 m + 2 s</code></td><td>error: cannot add length and time</td></tr>
+          <tr><td><code>sin(30 deg)</code></td><td><code>0.5</code></td></tr>
+          <tr><td><code>unit usd</code><br><code>unit eur = 1.08 usd</code></td><td>your own units</td></tr>
+          <tr><td><code>celsius(20)</code>, <code>to_celsius(t)</code></td><td>offset temperatures are functions</td></tr>
+          <tr><td><code>magnitude(q)</code>, <code>unit_of(q)</code>, <code>dim(q)</code></td><td><code>72</code>, <code>"km/h"</code>, <code>"speed"</code></td></tr>
+        </table>
+        <h2>Language</h2>
+        <table>
+          <tr><td><code>let x = 1</code> · <code>var y = 2</code></td><td>constant · variable</td></tr>
+          <tr><td><code>fn area(w, h) { w * h }</code></td><td>the last expression is returned</td></tr>
+          <tr><td><code>fn(x) x * 2</code></td><td>a lambda</td></tr>
+          <tr><td><code>if a > b { a } else { b }</code></td><td><code>if</code> is an expression</td></tr>
+          <tr><td><code>for i, x in [10, 20] { }</code></td><td>lists, ranges <code>0..10</code>, maps, strings</td></tr>
+          <tr><td><code>while n > 0 { n -= 1 }</code></td><td><code>break</code>, <code>continue</code></td></tr>
+          <tr><td><code>xs |> map(f) |> sum</code></td><td>pipe: <code>x |> f(a)</code> is <code>f(x, a)</code></td></tr>
+          <tr><td><code>"total: {x to km}"</code></td><td>string interpolation</td></tr>
+          <tr><td><code>{name: "Ada"}.name</code></td><td>maps</td></tr>
+          <tr><td><code>try { … } catch e { … }</code></td><td>errors; also <code>error(v)</code>, <code>assert(c)</code></td></tr>
+          <tr><td><code>a ?? b</code> · <code>and or not</code></td><td>nil default · logic on true/false only</td></tr>
+        </table>
+        <h2>Built-in functions</h2>
+        <p id="builtin-list"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script type="text/plain" id="worker-source">'use strict';
+const __mods = {};
+// ---- src/errors.js
+(function () {
+
+// Fathom — error type and pretty error formatting.
+
+class FathomError extends Error {
+  /**
+   * @param {string} message  human readable message
+   * @param {{line:number,col:number,len?:number}|null} pos  source position
+   * @param {string} kind  'syntax' | 'compile' | 'runtime'
+   */
+  constructor(message, pos = null, kind = 'runtime') {
+    super(message);
+    this.name = 'FathomError';
+    this.pos = pos;
+    this.kind = kind;
+    this.hint = null;
+    this.trace = [];      // [{name, line, col}] innermost call first
+    this.traceCount = 0;  // total frames (trace is capped)
+    this.value = undefined; // value passed to error(...) by user code
+  }
+
+  withHint(hint) {
+    this.hint = hint;
+    return this;
+  }
+
+  addFrame(name, pos) {
+    this.traceCount++;
+    const line = pos ? pos.line : 0;
+    const col = pos ? pos.col : 0;
+    const last = this.trace[this.trace.length - 1];
+    if (last && last.name === name && last.line === line && last.col === col) {
+      last.count++; // recursion: collapse identical frames
+    } else if (this.trace.length < 10) {
+      this.trace.push({ name, line, col, count: 1 });
+    } else {
+      this.omitted = (this.omitted || 0) + 1;
+    }
+  }
+}
+
+/** Lines of the source, computed lazily and cached per source string. */
+let cachedSource = null;
+let cachedLines = null;
+function sourceLines(source) {
+  if (source !== cachedSource) {
+    cachedSource = source;
+    cachedLines = source.split(/\r?\n/);
+  }
+  return cachedLines;
+}
+
+/**
+ * Render an error the way the CLI and playground show it:
+ *
+ *   error: cannot add length (m) and time (s)
+ *     --> trip.fathom:3:13
+ *      |
+ *    3 | let x = 3 m + 2 s
+ *      |             ^
+ */
+function formatError(err, source = '', filename = '<input>') {
+  if (!(err instanceof FathomError)) {
+    return `internal error: ${err && err.message ? err.message : String(err)}`;
+  }
+  const label = err.kind === 'syntax' ? 'syntax error' : 'error';
+  const out = [`${label}: ${err.message}`];
+  const pos = err.pos;
+  if (pos && pos.line > 0) {
+    const lines = sourceLines(source);
+    const lineText = lines[pos.line - 1];
+    out.push(`  --> ${filename}:${pos.line}:${pos.col}`);
+    if (lineText !== undefined) {
+      const num = String(pos.line);
+      const pad = ' '.repeat(num.length);
+      // Expand tabs so the caret lines up.
+      const shown = lineText.replace(/\t/g, '    ');
+      const before = lineText.slice(0, Math.max(0, pos.col - 1)).replace(/\t/g, '    ');
+      const caretLen = Math.max(1, Math.min(pos.len || 1, Math.max(1, shown.length - before.length)));
+      out.push(` ${pad} |`);
+      out.push(` ${num} | ${shown}`);
+      out.push(` ${pad} | ${' '.repeat(before.length)}${'^'.repeat(caretLen)}`);
+    }
+  }
+  if (err.hint) out.push(`  hint: ${err.hint}`);
+  if (err.trace.length) {
+    for (const f of err.trace) {
+      out.push(`  in ${f.name}() called at line ${f.line}${f.count > 1 ? ` (${f.count} times)` : ''}`);
+    }
+    if (err.omitted) out.push(`  ... and ${err.omitted} more calls`);
+  }
+  return out.join('\n');
+}
+
+__mods['errors.js'] = { FathomError, formatError };
+})();
+
+// ---- src/units.js
+(function () {
+const { FathomError } = __mods['errors.js'];
+// Fathom — units of measure.
+//
+// A unit *definition* (UnitDef) is a named unit such as `km` with a factor that
+// converts it to SI base units and a dimension vector such as {length: 1}.
+//
+// A compound *Unit* (e.g. km/h) is an ordered list of atoms [{def, exp}].
+// A *Quantity* is a number stored in its own unit (5 km is stored as v=5,
+// unit=km, not as 5000 m), so values print the way the programmer wrote them.
+
+
+
+/** The fundamental dimensions. Everything else is built from these. */
+const BASE_DIMENSIONS = ['length', 'mass', 'time', 'current', 'temperature', 'amount', 'luminosity', 'data'];
+
+/** Canonical key for a dimension vector, e.g. "length*time^-1". Dimensionless → "". */
+function dimKeyOf(dim) {
+  const keys = Object.keys(dim).filter((k) => dim[k] !== 0).sort();
+  return keys.map((k) => (dim[k] === 1 ? k : `${k}^${dim[k]}`)).join('*');
+}
+
+function cleanDim(dim) {
+  const out = {};
+  for (const k of Object.keys(dim)) if (dim[k] !== 0) out[k] = dim[k];
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Friendly names for common dimensions (used in error messages and dim()).
+
+const NAMED_DIMS = [
+  ['dimensionless', {}],
+  ['length', { length: 1 }],
+  ['mass', { mass: 1 }],
+  ['time', { time: 1 }],
+  ['current', { current: 1 }],
+  ['temperature', { temperature: 1 }],
+  ['amount of substance', { amount: 1 }],
+  ['luminous intensity', { luminosity: 1 }],
+  ['data', { data: 1 }],
+  ['area', { length: 2 }],
+  ['volume', { length: 3 }],
+  ['speed', { length: 1, time: -1 }],
+  ['acceleration', { length: 1, time: -2 }],
+  ['force', { mass: 1, length: 1, time: -2 }],
+  ['energy', { mass: 1, length: 2, time: -2 }],
+  ['power', { mass: 1, length: 2, time: -3 }],
+  ['pressure', { mass: 1, length: -1, time: -2 }],
+  ['frequency', { time: -1 }],
+  ['charge', { current: 1, time: 1 }],
+  ['voltage', { mass: 1, length: 2, time: -3, current: -1 }],
+  ['resistance', { mass: 1, length: 2, time: -3, current: -2 }],
+  ['momentum', { mass: 1, length: 1, time: -1 }],
+  ['density', { mass: 1, length: -3 }],
+  ['data rate', { data: 1, time: -1 }],
+  ['flow rate', { length: 3, time: -1 }],
+  ['mass flow rate', { mass: 1, time: -1 }],
+];
+const DIM_NAMES = new Map(NAMED_DIMS.map(([name, dim]) => [dimKeyOf(dim), name]));
+
+/** "speed" for {length:1,time:-1}; otherwise a formula such as "time/length" or "length*time". */
+function dimName(key) {
+  const named = DIM_NAMES.get(key);
+  if (named !== undefined) return named;
+  const pos = [];
+  const neg = [];
+  for (const part of key.split('*')) {
+    const [name, e] = part.split('^');
+    const exp = e === undefined ? 1 : Number(e);
+    if (exp > 0) pos.push(exp === 1 ? name : `${name}^${exp}`);
+    else neg.push(exp === -1 ? name : `${name}^${-exp}`);
+  }
+  const top = pos.length ? pos.join('*') : '1';
+  if (neg.length === 0) return top;
+  return `${top}/${neg.length === 1 ? neg[0] : '(' + neg.join('*') + ')'}`;
+}
+
+// ---------------------------------------------------------------------------
+// Unit definitions.
+
+class UnitDef {
+  constructor(name, factor, dim, base = false) {
+    this.name = name;
+    this.factor = factor; // multiply by this to get SI base units
+    this.dim = cleanDim(dim);
+    this.dimKey = dimKeyOf(this.dim);
+    this.base = base; // a user-declared new base dimension (`unit apple`)
+    // user base units this unit is built from: {dimension: UnitDef}
+    this.bases = base ? { [name]: this } : null;
+  }
+}
+
+const BUILTIN = new Map();
+
+function def(name, factor, dim) {
+  if (BUILTIN.has(name)) throw new Error(`duplicate built-in unit '${name}'`);
+  BUILTIN.set(name, new UnitDef(name, factor, dim));
+}
+
+const SI_PREFIXES = [
+  ['p', 1e-12], ['n', 1e-9], ['u', 1e-6], ['µ', 1e-6], ['μ', 1e-6], ['m', 1e-3], ['c', 1e-2],
+  ['k', 1e3], ['M', 1e6], ['G', 1e9], ['T', 1e12], ['P', 1e15],
+];
+const BIG_PREFIXES = [['k', 1e3], ['M', 1e6], ['G', 1e9], ['T', 1e12], ['P', 1e15]];
+
+function defPrefixed(name, factor, dim, prefixes = SI_PREFIXES) {
+  def(name, factor, dim);
+  for (const [p, f] of prefixes) def(p + name, f * factor, dim);
+}
+
+function alias(names, target) {
+  const t = BUILTIN.get(target);
+  for (const n of names) def(n, t.factor, t.dim);
+}
+
+const L = { length: 1 };
+const M = { mass: 1 };
+const T = { time: 1 };
+const NONE = {};
+const ENERGY = { mass: 1, length: 2, time: -2 };
+const POWER = { mass: 1, length: 2, time: -3 };
+const PRESSURE = { mass: 1, length: -1, time: -2 };
+const FORCE = { mass: 1, length: 1, time: -2 };
+const DATA = { data: 1 };
+
+// SI base units (with prefixes)
+defPrefixed('m', 1, L);
+defPrefixed('g', 1e-3, M);
+defPrefixed('s', 1, T);
+defPrefixed('A', 1, { current: 1 });
+defPrefixed('K', 1, { temperature: 1 });
+defPrefixed('mol', 1, { amount: 1 });
+def('cd', 1, { luminosity: 1 });
+
+// SI derived units (with prefixes)
+defPrefixed('L', 1e-3, { length: 3 });
+defPrefixed('N', 1, FORCE);
+defPrefixed('J', 1, ENERGY);
+defPrefixed('W', 1, POWER);
+defPrefixed('Pa', 1, PRESSURE);
+def('hPa', 100, PRESSURE);
+defPrefixed('Hz', 1, { time: -1 });
+defPrefixed('V', 1, { mass: 1, length: 2, time: -3, current: -1 });
+defPrefixed('ohm', 1, { mass: 1, length: 2, time: -3, current: -2 });
+defPrefixed('Ω', 1, { mass: 1, length: 2, time: -3, current: -2 }); // U+03A9 GREEK CAPITAL OMEGA
+defPrefixed('eV', 1.602176634e-19, ENERGY);
+defPrefixed('Wh', 3600, ENERGY);
+defPrefixed('cal', 4.184, ENERGY);
+defPrefixed('bar', 1e5, PRESSURE);
+
+// Data
+defPrefixed('bit', 1, DATA, BIG_PREFIXES);
+defPrefixed('B', 8, DATA, BIG_PREFIXES);
+defPrefixed('bps', 1, { data: 1, time: -1 }, BIG_PREFIXES);
+def('KiB', 8 * 1024, DATA);
+def('MiB', 8 * 1024 ** 2, DATA);
+def('GiB', 8 * 1024 ** 3, DATA);
+def('TiB', 8 * 1024 ** 4, DATA);
+alias(['bits'], 'bit');
+alias(['byte', 'bytes'], 'B');
+
+// Time
+def('min', 60, T);
+def('h', 3600, T);
+def('day', 86400, T);
+def('week', 604800, T);
+def('year', 31557600, T); // Julian year: 365.25 days
+alias(['sec', 'second', 'seconds'], 's');
+alias(['minute', 'minutes'], 'min');
+alias(['hr', 'hour', 'hours'], 'h');
+alias(['days'], 'day');
+alias(['weeks'], 'week');
+alias(['yr', 'years'], 'year');
+
+// Length
+def('inch', 0.0254, L);
+def('ft', 0.3048, L);
+def('yd', 0.9144, L);
+def('mi', 1609.344, L);
+def('nmi', 1852, L);
+def('au', 149597870700, L);
+def('ly', 9460730472580800, L);
+alias(['meter', 'meters', 'metre', 'metres'], 'm');
+alias(['kilometer', 'kilometers', 'kilometre', 'kilometres'], 'km');
+alias(['centimeter', 'centimeters', 'centimetre', 'centimetres'], 'cm');
+alias(['millimeter', 'millimeters', 'millimetre', 'millimetres'], 'mm');
+alias(['inches'], 'inch');
+alias(['foot', 'feet'], 'ft');
+alias(['yard', 'yards'], 'yd');
+alias(['mile', 'miles'], 'mi');
+alias(['lightyear', 'lightyears'], 'ly');
+def('fathom', 1.8288, L); // 6 feet — the depth unit this language is named after
+alias(['fathoms'], 'fathom');
+
+// Mass
+def('lb', 0.45359237, M);
+def('oz', 0.028349523125, M);
+def('t', 1000, M);
+alias(['gram', 'grams'], 'g');
+alias(['kilogram', 'kilograms'], 'kg');
+alias(['lbs', 'pound', 'pounds'], 'lb');
+alias(['ounce', 'ounces'], 'oz');
+alias(['tonne', 'tonnes'], 't');
+
+// Volume
+def('gal', 3.785411784e-3, { length: 3 });
+def('cup', 2.365882365e-4, { length: 3 });
+def('floz', 2.95735295625e-5, { length: 3 });
+def('tbsp', 1.478676478125e-5, { length: 3 });
+def('tsp', 4.92892159375e-6, { length: 3 });
+alias(['liter', 'liters', 'litre', 'litres'], 'L');
+alias(['gallon', 'gallons'], 'gal');
+alias(['cups'], 'cup');
+
+// Area
+def('ha', 1e4, { length: 2 });
+def('acre', 4046.8564224, { length: 2 });
+alias(['acres'], 'acre');
+
+// Speed
+def('mph', 0.44704, { length: 1, time: -1 });
+def('kph', 1 / 3.6, { length: 1, time: -1 });
+def('kn', 1852 / 3600, { length: 1, time: -1 });
+alias(['knot', 'knots'], 'kn');
+
+// Pressure, force, power, frequency
+def('atm', 101325, PRESSURE);
+def('psi', 6894.757293168361, PRESSURE);
+def('mmHg', 133.322387415, PRESSURE);
+def('lbf', 4.4482216152605, FORCE);
+def('hp', 745.69987158227022, POWER);
+def('rpm', 1 / 60, { time: -1 });
+
+// Dimensionless "units" (angles and ratios). Values in these become plain
+// numbers (90 deg is the number 1.5707…); use `to deg` to view them again.
+def('rad', 1, NONE);
+def('deg', Math.PI / 180, NONE);
+def('turn', 2 * Math.PI, NONE);
+def('percent', 0.01, NONE);
+def('ppm', 1e-6, NONE);
+alias(['degree', 'degrees'], 'deg');
+alias(['turns'], 'turn');
+
+/** Words that look like units people will try, mapped to a helpful hint. */
+const UNIT_HINTS = new Map([
+  ['C', "Fathom has no offset temperature units. Use K, or celsius(20) / to_celsius(t)."],
+  ['F', "Fathom has no offset temperature units. Use K, or fahrenheit(70) / to_fahrenheit(t)."],
+  ['degC', "Fathom has no offset temperature units. Use K, or celsius(20) / to_celsius(t)."],
+  ['degF', "Fathom has no offset temperature units. Use K, or fahrenheit(70) / to_fahrenheit(t)."],
+  ['celsius', "celsius is a function: celsius(20) gives 293.15 K."],
+  ['fahrenheit', "fahrenheit is a function: fahrenheit(70) gives a temperature in K."],
+  ['in', "inches are written 'inch' ('in' is a keyword)."],
+  ['kmh', 'write km/h (or kph).'],
+  ['kmph', 'write km/h (or kph).'],
+  ['mps', 'write m/s.'],
+  ['fps', 'write ft/s.'],
+  ['kWH', "did you mean 'kWh'?"],
+  ['sqm', 'write m^2.'],
+  ['sqft', 'write ft^2.'],
+  ['l', "litres are written 'L' (a lowercase l looks like the digit 1)."],
+  ['ml', "millilitres are written 'mL'."],
+  ['Kb', "write kbit (kilobits) or kB (kilobytes)."],
+  ['Mb', "write Mbit (megabits) or MB (megabytes)."],
+  ['Gb', "write Gbit (gigabits) or GB (gigabytes)."],
+  ['mins', "minutes are written 'min' or 'minutes'."],
+  ['hrs', "hours are written 'h', 'hr' or 'hours'."],
+  ['secs', "seconds are written 's', 'sec' or 'seconds'."],
+]);
+
+// ---------------------------------------------------------------------------
+// Registry: built-in units plus the units a program declares with `unit`.
+
+class UnitRegistry {
+  constructor() {
+    this.user = new Map();
+  }
+
+  lookup(name) {
+    return BUILTIN.get(name) ?? this.user.get(name) ?? null;
+  }
+
+  has(name) {
+    return BUILTIN.has(name) || this.user.has(name);
+  }
+
+  /** `unit name = quantity` — factor/dim come from the quantity (`unit` is its Unit, or null). */
+  defineDerived(name, factor, dim, unit = null) {
+    const d = new UnitDef(name, factor, dim);
+    if (unit !== null) {
+      for (const a of unit.atoms) if (a.def.bases) d.bases = { ...(d.bases ?? {}), ...a.def.bases };
+    }
+    this.user.set(name, d);
+    return d;
+  }
+
+  /** `unit name` — a brand new base dimension. */
+  defineBase(name) {
+    const d = new UnitDef(name, 1, { [name]: 1 }, true);
+    this.user.set(name, d);
+    return d;
+  }
+
+  isReservedName(name) {
+    return BASE_DIMENSIONS.includes(name);
+  }
+
+  /** A hint for an unknown unit name, or null. */
+  suggest(name) {
+    if (UNIT_HINTS.has(name)) return UNIT_HINTS.get(name);
+    const all = [...BUILTIN.keys(), ...this.user.keys()];
+    const lower = name.toLowerCase();
+    const sameCase = all.filter((n) => n.toLowerCase() === lower);
+    if (sameCase.length) return `did you mean '${sameCase[0]}'? (unit names are case-sensitive)`;
+    let best = null;
+    let bestD = Infinity;
+    for (const n of all) {
+      if (Math.abs(n.length - name.length) > 2) continue;
+      const d = editDistance(name, n);
+      if (d < bestD) {
+        bestD = d;
+        best = n;
+      }
+    }
+    if (best && bestD <= (name.length <= 3 ? 1 : 2)) return `did you mean '${best}'?`;
+    return null;
+  }
+
+  static builtinNames() {
+    return [...BUILTIN.keys()];
+  }
+
+  /** Built-in units grouped by dimension name: Map<dimName, UnitDef[]>. */
+  static builtinsByDimension() {
+    const groups = new Map();
+    for (const d of BUILTIN.values()) {
+      const name = dimName(d.dimKey);
+      if (!groups.has(name)) groups.set(name, []);
+      groups.get(name).push(d);
+    }
+    return groups;
+  }
+
+  static builtinDef(name) {
+    return BUILTIN.get(name) ?? null;
+  }
+}
+
+/** Edit distance where swapping two neighbouring letters counts as one edit. */
+function editDistance(a, b) {
+  const m = a.length;
+  const n = b.length;
+  const d = Array.from({ length: m + 1 }, (_, i) => {
+    const row = new Array(n + 1).fill(0);
+    row[0] = i;
+    return row;
+  });
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return d[m][n];
+}
+
+// ---------------------------------------------------------------------------
+// Compound units.
+
+function expStr(e) {
+  return e === 1 ? '' : `^${e}`;
+}
+
+function formatAtoms(atoms) {
+  const pos = atoms.filter((a) => a.exp > 0);
+  const neg = atoms.filter((a) => a.exp < 0);
+  if (pos.length === 0) return neg.map((a) => a.def.name + `^${a.exp}`).join('*');
+  let s = pos.map((a) => a.def.name + expStr(a.exp)).join('*');
+  if (neg.length === 1) s += '/' + neg[0].def.name + expStr(-neg[0].exp);
+  else if (neg.length > 1) s += '/(' + neg.map((a) => a.def.name + expStr(-a.exp)).join('*') + ')';
+  return s;
+}
+
+class Unit {
+  /** @param {{def: UnitDef, exp: number}[]} atoms  non-empty, merged, no zero exponents */
+  constructor(atoms) {
+    this.atoms = atoms;
+    let factor = 1;
+    const dim = {};
+    for (const a of atoms) {
+      factor *= a.def.factor ** a.exp;
+      for (const k of Object.keys(a.def.dim)) dim[k] = (dim[k] || 0) + a.def.dim[k] * a.exp;
+    }
+    this.factor = factor;
+    this.dim = cleanDim(dim);
+    this.dimKey = dimKeyOf(this.dim);
+    this.str = formatAtoms(atoms);
+    // Per-unit caches of combination results (unit objects are long-lived).
+    this.mulCache = null;
+    this.divCache = null;
+    this.invCache = null;
+    this.powCache = null;
+  }
+
+  get dimensionless() {
+    return this.dimKey === '';
+  }
+}
+
+/** A number with a unit. Immutable. Dimensionless results are plain numbers instead. */
+class Quantity {
+  constructor(v, unit) {
+    this.v = v;
+    this.unit = unit;
+  }
+}
+
+/**
+ * Combine a list of atoms (possibly with repeats / same-dimension units) into a
+ * normalized result. Returns {unit: Unit|null, scale}: the numeric value must
+ * be multiplied by `scale`. A null unit means the result is a plain number
+ * (scale then already includes the conversion to SI).
+ */
+function combineAtoms(list) {
+  // 1. merge identical units, keeping first-appearance order
+  const merged = [];
+  for (const a of list) {
+    const m = merged.find((x) => x.def === a.def);
+    if (m) m.exp += a.exp;
+    else merged.push({ def: a.def, exp: a.exp });
+  }
+  // 2. merge different units of the same dimension: km*m -> km^2 (converting m into km)
+  let scale = 1;
+  for (let i = 0; i < merged.length; i++) {
+    for (let j = i + 1; j < merged.length; j++) {
+      const ai = merged[i];
+      const aj = merged[j];
+      if (aj.exp !== 0 && ai.def.dimKey === aj.def.dimKey) {
+        scale *= (aj.def.factor / ai.def.factor) ** aj.exp;
+        ai.exp += aj.exp;
+        aj.exp = 0;
+      }
+    }
+  }
+  // 3. drop cancelled units
+  const atoms = merged.filter((a) => a.exp !== 0);
+  if (atoms.length === 0) return { unit: null, scale };
+  const unit = new Unit(atoms);
+  if (unit.dimensionless) return { unit: null, scale: scale * unit.factor };
+  return { unit, scale };
+}
+
+/** Build a unit exactly as written (for `to` targets): only identical names merge. */
+function exactUnit(list) {
+  const merged = [];
+  for (const a of list) {
+    const m = merged.find((x) => x.def === a.def);
+    if (m) m.exp += a.exp;
+    else merged.push({ def: a.def, exp: a.exp });
+  }
+  const atoms = merged.filter((a) => a.exp !== 0);
+  return atoms.length ? new Unit(atoms) : null;
+}
+
+/** Wrap a combination result into a value. */
+function make(v, res) {
+  return res.unit === null ? v * res.scale : new Quantity(v * res.scale, res.unit);
+}
+
+function mulUnits(u1, u2) {
+  let cache = u1.mulCache;
+  if (cache === null) cache = u1.mulCache = new Map();
+  let res = cache.get(u2);
+  if (res === undefined) {
+    res = combineAtoms([...u1.atoms, ...u2.atoms]);
+    cache.set(u2, res);
+  }
+  return res;
+}
+
+function divUnits(u1, u2) {
+  let cache = u1.divCache;
+  if (cache === null) cache = u1.divCache = new Map();
+  let res = cache.get(u2);
+  if (res === undefined) {
+    res = combineAtoms([...u1.atoms, ...u2.atoms.map((a) => ({ def: a.def, exp: -a.exp }))]);
+    cache.set(u2, res);
+  }
+  return res;
+}
+
+function invertUnit(u) {
+  if (u.invCache === null) u.invCache = new Unit(u.atoms.map((a) => ({ def: a.def, exp: -a.exp })));
+  return u.invCache;
+}
+
+function qmul(a, b) {
+  return make(a.v * b.v, mulUnits(a.unit, b.unit));
+}
+
+function qdiv(a, b) {
+  return make(a.v / b.v, divUnits(a.unit, b.unit));
+}
+
+// SI base unit for each built-in dimension, in the conventional display order.
+const SI_BASE = [
+  ['mass', 'kg'], ['length', 'm'], ['time', 's'], ['current', 'A'], ['temperature', 'K'],
+  ['amount', 'mol'], ['luminosity', 'cd'], ['data', 'bit'],
+];
+const SI_BASE_DEF = new Map(SI_BASE.map(([dimension, unit]) => [dimension, BUILTIN.get(unit)]));
+const SI_ORDER = SI_BASE.map(([dimension]) => dimension);
+
+/** The same unit written in SI base units (N*m/kg -> m^2/s^2). All factors are 1. */
+function baseAtoms(unit) {
+  const dims = Object.keys(unit.dim).sort((a, b) => {
+    const ia = SI_ORDER.indexOf(a);
+    const ib = SI_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a < b ? -1 : a > b ? 1 : 0);
+  });
+  return dims.map((dimension) => {
+    let def = SI_BASE_DEF.get(dimension);
+    if (def === undefined) {
+      for (const a of unit.atoms) if (a.def.bases && a.def.bases[dimension]) def = a.def.bases[dimension];
+    }
+    return { def, exp: unit.dim[dimension] };
+  });
+}
+
+function powAtoms(atoms, n) {
+  const out = [];
+  for (const a of atoms) {
+    const e = a.exp * n;
+    const r = Math.round(e);
+    if (Math.abs(e - r) > 1e-9) return null;
+    out.push({ def: a.def, exp: r });
+  }
+  return out;
+}
+
+/** Raise a quantity to a plain-number power. Exponents of units must stay integers. */
+function qpow(q, n, pos) {
+  if (n === 0) return 1;
+  let cache = q.unit.powCache;
+  if (cache === null) cache = q.unit.powCache = new Map();
+  let res = cache.get(n);
+  if (res === undefined) {
+    let atoms = powAtoms(q.unit.atoms, n);
+    let toBase = false;
+    if (atoms === null) {
+      // e.g. sqrt(N*m/kg): try again in SI base units (m^2/s^2 -> m/s)
+      const base = baseAtoms(q.unit);
+      if (base.every((a) => a.def !== undefined)) atoms = powAtoms(base, n);
+      toBase = true;
+    }
+    if (atoms === null) {
+      throw new FathomError(
+        `can't raise ${q.unit.str} to the power ${n}: the result would need fractional units`,
+        pos,
+      );
+    }
+    res = combineAtoms(atoms);
+    res = { unit: res.unit, scale: res.scale, toBase };
+    cache.set(n, res);
+  }
+  const v = res.toBase ? q.v * q.unit.factor : q.v;
+  return make(v ** n, res);
+}
+
+/** Convert value `b` (a Quantity) into unit `u`'s scale (same dimension assumed). */
+function valueIn(b, u) {
+  return b.unit === u || b.unit.str === u.str ? b.v : (b.v * b.unit.factor) / u.factor;
+}
+
+/** SI value of a quantity. */
+function siValue(q) {
+  return q.v * q.unit.factor;
+}
+
+/** Description used in error messages: "speed (km/h)" or "a plain number". */
+function describeValue(x) {
+  if (x instanceof Quantity) return `${dimName(x.unit.dimKey)} (${x.unit.str})`;
+  if (typeof x === 'number') return 'a plain number';
+  return null;
+}
+
+__mods['units.js'] = { BASE_DIMENSIONS, dimKeyOf, dimName, UnitDef, UnitRegistry, editDistance, Unit, Quantity, combineAtoms, exactUnit, mulUnits, divUnits, invertUnit, qmul, qdiv, qpow, valueIn, siValue, describeValue };
+})();
+
+// ---- src/values.js
+(function () {
+const { Quantity, siValue } = __mods['units.js'];
+// Fathom — runtime value types, formatting and equality.
+//
+// Representation (chosen for speed — plain numbers stay plain JS numbers):
+//   nil      -> null
+//   bool     -> true / false
+//   number   -> JS number (64-bit float)
+//   quantity -> Quantity {v, unit}
+//   string   -> JS string
+//   list     -> JS Array
+//   map      -> JS Map (keys: string | number | bool), insertion ordered
+//   range    -> Range
+//   function -> Closure (user function) | Builtin (native function)
+
+
+
+class Range {
+  constructor(start, end, inclusive) {
+    this.start = start;
+    this.end = end; // exclusive bound (already adjusted when inclusive)
+    this.inclusive = inclusive;
+  }
+
+  get length() {
+    return Math.max(0, this.end - this.start);
+  }
+}
+
+class Closure {
+  constructor(info, env) {
+    this.info = info; // compiled function info (name, params, body, ...)
+    this.env = env;
+  }
+}
+
+class Builtin {
+  /**
+   * @param {string} name
+   * @param {(args: any[], pos: any) => any} fn
+   * @param {number} min  minimum argument count
+   * @param {number} max  maximum argument count (Infinity for variadic)
+   */
+  constructor(name, fn, min, max = min) {
+    this.name = name;
+    this.fn = fn;
+    this.min = min;
+    this.max = max;
+  }
+}
+
+function typeName(x) {
+  if (x === null) return 'nil';
+  switch (typeof x) {
+    case 'boolean': return 'bool';
+    case 'number': return 'number';
+    case 'string': return 'string';
+  }
+  if (x instanceof Quantity) return 'quantity';
+  if (Array.isArray(x)) return 'list';
+  if (x instanceof Map) return 'map';
+  if (x instanceof Range) return 'range';
+  if (x instanceof Closure || x instanceof Builtin) return 'function';
+  return 'unknown';
+}
+
+/** Format a number: integers as-is, floats with 15 significant digits (hides 0.1+0.2 noise). */
+function fmtNum(n) {
+  if (Number.isInteger(n)) return Math.abs(n) < 1e21 ? String(n) : String(n).replace('e+', 'e');
+  if (n === Infinity) return 'inf';
+  if (n === -Infinity) return '-inf';
+  if (Number.isNaN(n)) return 'nan';
+  return String(Number(n.toPrecision(15))).replace('e+', 'e');
+}
+
+function fmtQuantity(q) {
+  return `${fmtNum(q.v)} ${q.unit.str}`;
+}
+
+const IDENT_RE = /^[\p{L}_][\p{L}\p{Nd}_]*$/u;
+
+function quoteString(s) {
+  let out = '"';
+  for (const ch of s) {
+    switch (ch) {
+      case '"': out += '\\"'; break;
+      case '\\': out += '\\\\'; break;
+      case '\n': out += '\\n'; break;
+      case '\t': out += '\\t'; break;
+      case '\r': out += '\\r'; break;
+      case '{': out += '\\{'; break;
+      case '}': out += '\\}'; break;
+      default: out += ch;
+    }
+  }
+  return out + '"';
+}
+
+function fmtKey(k) {
+  if (typeof k === 'string') return IDENT_RE.test(k) ? k : quoteString(k);
+  return display(k, true);
+}
+
+/**
+ * Convert a value to text. At the top level strings are shown raw (print("hi")
+ * prints hi); inside collections they are quoted.
+ */
+function display(x, nested = false, seen = null) {
+  if (x === null) return 'nil';
+  switch (typeof x) {
+    case 'boolean': return x ? 'true' : 'false';
+    case 'number': return fmtNum(x);
+    case 'string': return nested ? quoteString(x) : x;
+  }
+  if (x instanceof Quantity) return fmtQuantity(x);
+  if (x instanceof Range) return `${x.start}..${x.inclusive ? '=' + (x.end - 1) : x.end}`;
+  if (x instanceof Closure) return x.info.anonymous ? '<fn>' : `<fn ${x.info.name}>`;
+  if (x instanceof Builtin) return `<builtin ${x.name}>`;
+  if (Array.isArray(x) || x instanceof Map) {
+    if (seen === null) seen = new Set();
+    if (seen.has(x)) return Array.isArray(x) ? '[...]' : '{...}';
+    seen.add(x);
+    let s;
+    if (Array.isArray(x)) {
+      s = '[' + x.map((v) => display(v, true, seen)).join(', ') + ']';
+    } else {
+      const parts = [];
+      for (const [k, v] of x) parts.push(`${fmtKey(k)}: ${display(v, true, seen)}`);
+      s = '{' + parts.join(', ') + '}';
+    }
+    seen.delete(x);
+    return s;
+  }
+  return String(x);
+}
+
+/** Relative tolerance used when comparing quantities expressed in different units. */
+const QTY_EPS = 1e-12;
+
+function nearlyEqual(a, b) {
+  if (a === b) return true;
+  const scale = Math.max(Math.abs(a), Math.abs(b));
+  return Math.abs(a - b) <= QTY_EPS * scale;
+}
+
+/** Structural equality (==). Never throws. */
+function equals(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  const ta = typeof a;
+  if (ta === 'number' || ta === 'string' || ta === 'boolean') {
+    if (ta === 'number' && b instanceof Quantity && b.unit.dimensionless) return nearlyEqual(a, siValue(b));
+    return false;
+  }
+  if (a instanceof Quantity) {
+    if (b instanceof Quantity) {
+      if (a.unit.dimKey !== b.unit.dimKey) return false;
+      if (a.unit.str === b.unit.str) return a.v === b.v;
+      return nearlyEqual(siValue(a), siValue(b));
+    }
+    if (typeof b === 'number' && a.unit.dimensionless) return nearlyEqual(siValue(a), b);
+    return false;
+  }
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!equals(a[i], b[i])) return false;
+    return true;
+  }
+  if (a instanceof Map) {
+    if (!(b instanceof Map) || a.size !== b.size) return false;
+    for (const [k, v] of a) {
+      if (!b.has(k) || !equals(v, b.get(k))) return false;
+    }
+    return true;
+  }
+  if (a instanceof Range) {
+    return b instanceof Range && a.start === b.start && a.end === b.end;
+  }
+  return false;
+}
+
+/** Is `k` allowed as a map key? */
+function isKey(k) {
+  const t = typeof k;
+  return t === 'string' || t === 'boolean' || (t === 'number' && !Number.isNaN(k));
+}
+
+__mods['values.js'] = { Range, Closure, Builtin, typeName, fmtNum, fmtQuantity, display, equals, isKey };
+})();
+
+// ---- src/ops.js
+(function () {
+const { FathomError } = __mods['errors.js'];
+const { Quantity, qmul, qdiv, qpow, valueIn, siValue, invertUnit, describeValue, dimName } = __mods['units.js'];
+const { typeName, equals } = __mods['values.js'];
+// Fathom — operators. The compiler inlines fast paths for plain numbers and
+// calls these general versions for everything else.
+
+
+
+
+
+function err(msg, pos) {
+  return new FathomError(msg, pos);
+}
+
+function what(x) {
+  return describeValue(x) ?? `a ${typeName(x)}`;
+}
+
+function mismatch(verb, a, b, pos) {
+  if (a instanceof Quantity || b instanceof Quantity) {
+    const e = err(`cannot ${verb} ${what(a)} and ${what(b)}`, pos);
+    if (typeof a === 'number' || typeof b === 'number') {
+      e.withHint('give the plain number a unit too, e.g. 5 m instead of 5');
+    } else if (a instanceof Quantity && b instanceof Quantity) {
+      e.withHint('quantities must have the same dimension to be ' + (verb === 'compare' ? 'compared' : 'combined this way'));
+    }
+    return e;
+  }
+  return err(`cannot ${verb} ${what(a)} and ${what(b)}`, pos);
+}
+
+// --- + -------------------------------------------------------------------
+
+function add(a, b, pos) {
+  if (typeof a === 'number' && typeof b === 'number') return a + b;
+  if (a instanceof Quantity) {
+    if (b instanceof Quantity) {
+      if (a.unit.dimKey !== b.unit.dimKey) throw mismatch('add', a, b, pos);
+      return new Quantity(a.v + valueIn(b, a.unit), a.unit);
+    }
+    if (typeof b === 'number' && a.unit.dimensionless) return new Quantity(a.v + b / a.unit.factor, a.unit);
+    throw mismatch('add', a, b, pos);
+  }
+  if (typeof a === 'number' && b instanceof Quantity && b.unit.dimensionless) return a + siValue(b);
+  if (typeof a === 'string' && typeof b === 'string') return a + b;
+  if (Array.isArray(a) && Array.isArray(b)) return a.concat(b);
+  if (typeof a === 'string' || typeof b === 'string') {
+    throw err(`cannot add ${what(a)} and ${what(b)}`, pos).withHint(
+      'use string interpolation like "total: {x}" or str(x) to build strings',
+    );
+  }
+  throw mismatch('add', a, b, pos);
+}
+
+// --- - -------------------------------------------------------------------
+
+function sub(a, b, pos) {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  if (a instanceof Quantity) {
+    if (b instanceof Quantity) {
+      if (a.unit.dimKey !== b.unit.dimKey) throw mismatch('subtract', a, b, pos);
+      return new Quantity(a.v - valueIn(b, a.unit), a.unit);
+    }
+    if (typeof b === 'number' && a.unit.dimensionless) return new Quantity(a.v - b / a.unit.factor, a.unit);
+    throw mismatch('subtract', a, b, pos);
+  }
+  if (typeof a === 'number' && b instanceof Quantity && b.unit.dimensionless) return a - siValue(b);
+  throw mismatch('subtract', a, b, pos);
+}
+
+// --- * -------------------------------------------------------------------
+
+function mul(a, b, pos) {
+  const ta = typeof a;
+  const tb = typeof b;
+  if (ta === 'number' && tb === 'number') return a * b;
+  if (a instanceof Quantity) {
+    if (tb === 'number') return new Quantity(a.v * b, a.unit);
+    if (b instanceof Quantity) return qmul(a, b);
+  } else if (ta === 'number' && b instanceof Quantity) {
+    return new Quantity(a * b.v, b.unit);
+  }
+  if (ta === 'string' && tb === 'number') return repeat(a, b, pos);
+  if (Array.isArray(a) && tb === 'number') return repeatList(a, b, pos);
+  throw err(`cannot multiply ${what(a)} by ${what(b)}`, pos);
+}
+
+function checkCount(n, pos) {
+  if (!Number.isInteger(n) || n < 0) throw err(`repeat count must be a whole number ≥ 0, got ${n}`, pos);
+  if (n > 1e8) throw err(`repeat count ${n} is too large`, pos);
+}
+
+function repeat(s, n, pos) {
+  checkCount(n, pos);
+  if (s.length * n > 1e8) throw err('resulting string would be too large', pos);
+  return s.repeat(n);
+}
+
+function repeatList(xs, n, pos) {
+  checkCount(n, pos);
+  if (xs.length * n > 1e8) throw err('resulting list would be too large', pos);
+  const out = [];
+  for (let i = 0; i < n; i++) for (const x of xs) out.push(x);
+  return out;
+}
+
+// --- / -------------------------------------------------------------------
+
+function divZero(pos) {
+  return err('division by zero', pos);
+}
+
+function div(a, b, pos) {
+  const ta = typeof a;
+  const tb = typeof b;
+  if (ta === 'number' && tb === 'number') {
+    if (b === 0) throw divZero(pos);
+    return a / b;
+  }
+  if (a instanceof Quantity) {
+    if (tb === 'number') {
+      if (b === 0) throw divZero(pos);
+      return new Quantity(a.v / b, a.unit);
+    }
+    if (b instanceof Quantity) {
+      if (b.v === 0) throw divZero(pos);
+      return qdiv(a, b);
+    }
+  } else if (ta === 'number' && b instanceof Quantity) {
+    if (b.v === 0) throw divZero(pos);
+    return new Quantity(a / b.v, invertUnit(b.unit));
+  }
+  throw err(`cannot divide ${what(a)} by ${what(b)}`, pos);
+}
+
+// --- % (floored modulo: result has the sign of the divisor) ----------------
+
+function fmod(a, b) {
+  const r = a % b;
+  return r !== 0 && (r < 0) !== (b < 0) ? r + b : r;
+}
+
+function mod(a, b, pos) {
+  if (typeof a === 'number' && typeof b === 'number') {
+    if (b === 0) throw divZero(pos);
+    return fmod(a, b);
+  }
+  if (a instanceof Quantity && b instanceof Quantity) {
+    if (a.unit.dimKey !== b.unit.dimKey) throw mismatch('take the remainder of', a, b, pos);
+    const bv = valueIn(b, a.unit);
+    if (bv === 0) throw divZero(pos);
+    return new Quantity(fmod(a.v, bv), a.unit);
+  }
+  throw mismatch('take the remainder of', a, b, pos);
+}
+
+// --- ^ -------------------------------------------------------------------
+
+function pow(a, b, pos) {
+  if (b instanceof Quantity) {
+    if (!b.unit.dimensionless) throw err(`an exponent must be a plain number, not ${what(b)}`, pos);
+    b = siValue(b);
+  }
+  if (typeof b !== 'number') throw err(`an exponent must be a number, not ${what(b)}`, pos);
+  if (typeof a === 'number') return a ** b;
+  if (a instanceof Quantity) {
+    if (a.unit.dimensionless) return siValue(a) ** b;
+    return qpow(a, b, pos);
+  }
+  throw err(`cannot raise ${what(a)} to a power`, pos);
+}
+
+// --- unary - -------------------------------------------------------------
+
+function neg(a, pos) {
+  if (typeof a === 'number') return -a;
+  if (a instanceof Quantity) return new Quantity(-a.v, a.unit);
+  throw err(`cannot negate ${what(a)}`, pos);
+}
+
+// --- comparison ----------------------------------------------------------
+
+/** Returns a negative, zero or positive number. Throws on incomparable values. */
+function compare(a, b, pos) {
+  const ta = typeof a;
+  if (ta === 'number' && typeof b === 'number') return a < b ? -1 : a > b ? 1 : a === b ? 0 : NaN;
+  if (ta === 'string' && typeof b === 'string') return a < b ? -1 : a > b ? 1 : 0;
+  if (a instanceof Quantity || b instanceof Quantity) {
+    let x;
+    let y;
+    if (a instanceof Quantity && b instanceof Quantity) {
+      if (a.unit.dimKey !== b.unit.dimKey) throw mismatch('compare', a, b, pos);
+      x = a.v;
+      y = valueIn(b, a.unit);
+      // agree with ==: 12 inch and 1 ft are equal, so neither is greater
+      if (a.unit.str !== b.unit.str && equals(a, b)) return 0;
+    } else if (a instanceof Quantity && typeof b === 'number' && a.unit.dimensionless) {
+      x = siValue(a);
+      y = b;
+    } else if (b instanceof Quantity && ta === 'number' && b.unit.dimensionless) {
+      x = a;
+      y = siValue(b);
+    } else {
+      throw mismatch('compare', a, b, pos);
+    }
+    return x < y ? -1 : x > y ? 1 : x === y ? 0 : NaN;
+  }
+  throw err(`cannot compare ${what(a)} and ${what(b)}`, pos);
+}
+
+function lt(a, b, pos) { return compare(a, b, pos) < 0; }
+function le(a, b, pos) { return compare(a, b, pos) <= 0; }
+function gt(a, b, pos) { return compare(a, b, pos) > 0; }
+function ge(a, b, pos) { return compare(a, b, pos) >= 0; }
+
+
+// --- unit conversion: `x to unit` ----------------------------------------
+
+function convert(x, unit, pos) {
+  if (x instanceof Quantity) {
+    if (x.unit.dimKey !== unit.dimKey) {
+      throw err(`cannot convert ${what(x)} to ${dimName(unit.dimKey)} (${unit.str})`, pos);
+    }
+    if (x.unit === unit) return x;
+    return new Quantity(valueIn(x, unit), unit);
+  }
+  if (typeof x === 'number') {
+    if (!unit.dimensionless) {
+      throw err(`cannot convert a plain number to ${dimName(unit.dimKey)} (${unit.str})`, pos).withHint(
+        `to attach a unit, write it after a number literal (5 ${unit.str}) or multiply: x * 1 ${unit.str}`,
+      );
+    }
+    return new Quantity(x / unit.factor, unit);
+  }
+  throw err(`cannot convert ${what(x)} to ${unit.str}`, pos);
+}
+
+__mods['ops.js'] = { equals, add, sub, mul, divZero, div, fmod, mod, pow, neg, compare, lt, le, gt, ge, convert };
+})();
+
+// ---- src/compiler.js
+(function () {
+const ops = __mods['ops.js'];
+const { FathomError } = __mods['errors.js'];
+const { Quantity, combineAtoms, exactUnit, editDistance } = __mods['units.js'];
+const { Closure, Builtin, Range, typeName, display, equals, isKey } = __mods['values.js'];
+// Fathom — compiler.
+//
+// The AST is turned into a tree of JavaScript closures ("closure compilation").
+// All variables are resolved at compile time to (depth, slot) pairs, so a
+// variable read at run time is just an array access. Plain-number arithmetic
+// is inlined; quantities, strings and lists go through ops.js.
+//
+// Control flow (break / continue / return) uses a global signal that blocks
+// and loops check after each statement that could jump. A jump from inside an
+// expression (e.g. `let x = if c { return 1 } else { 2 }`) is the rare case:
+// it is turned into a JS exception (JUMP) that the enclosing loop or function
+// catches.
+
+
+
+
+
+
+// --- run-time state shared by all compiled code ------------------------------
+
+const NONE = 0;
+const BREAK = 1;
+const CONTINUE = 2;
+const RETURN = 3;
+
+let signal = NONE;
+let retVal = null;
+let depth = 0;
+let maxDepth = 5000;
+let fuel = Infinity; // optional step budget (loop iterations + calls)
+
+const JUMP = { jump: true }; // thrown for jumps out of expressions; never escapes a function
+
+function resetRuntime(options = {}) {
+  signal = NONE;
+  retVal = null;
+  depth = 0;
+  maxDepth = options.maxDepth ?? 5000;
+  fuel = options.maxSteps ?? Infinity;
+}
+
+function outOfFuel(pos) {
+  const e = new FathomError('step limit reached (the program ran too long)', pos);
+  e.fatal = true; // try/catch can't swallow this
+  return e;
+}
+
+function isStackOverflow(e) {
+  return e instanceof RangeError && /call stack|too much recursion/i.test(e.message);
+}
+
+/** Convert a thrown JS value into a FathomError, or null if it is an internal error. */
+function asFathomError(e, pos = null) {
+  if (e instanceof FathomError) return e;
+  if (isStackOverflow(e)) return new FathomError('stack overflow: recursion is too deep', pos);
+  return null;
+}
+
+function rerr(msg, pos) {
+  return new FathomError(msg, pos, 'runtime');
+}
+
+function what(x) {
+  if (x instanceof Quantity) return `a quantity (${display(x)})`;
+  if (x === null) return 'nil';
+  return `a ${typeName(x)}`;
+}
+
+// --- calling -----------------------------------------------------------------
+
+function arityError(info, n, pos) {
+  const want = info.required === info.nparams ? `${info.nparams}` : `${info.required} to ${info.nparams}`;
+  const s = info.nparams === 1 && info.required === 1 ? '' : 's';
+  return rerr(`${info.name}() takes ${want} argument${s} but got ${n}`, pos);
+}
+
+function runBody(info, e, pos) {
+  if (++depth > maxDepth) {
+    depth--;
+    throw rerr(`stack overflow: more than ${maxDepth} nested calls`, pos).withHint('check that your recursion has a base case');
+  }
+  if (--fuel < 0) {
+    depth--;
+    throw outOfFuel(pos);
+  }
+  let v;
+  try {
+    v = info.body(e);
+  } catch (err) {
+    depth--;
+    if (err === JUMP) {
+      // only `return` can reach a function boundary
+      signal = NONE;
+      const r = retVal;
+      retVal = null;
+      return r;
+    }
+    if (err instanceof FathomError) {
+      err.addFrame(info.name, pos);
+      throw err;
+    }
+    if (isStackOverflow(err)) {
+      const fe = rerr('stack overflow: recursion is too deep', pos).withHint('check that your recursion has a base case');
+      fe.addFrame(info.name, pos);
+      throw fe;
+    }
+    throw err;
+  }
+  depth--;
+  if (signal !== NONE) {
+    signal = NONE;
+    v = retVal;
+    retVal = null;
+  }
+  return v;
+}
+
+// A new environment: slot 0 holds the parent, the rest start uninitialized.
+function env0(size, parent) {
+  const e = new Array(size);
+  e[0] = parent;
+  return e;
+}
+
+function env1(size, parent, a) {
+  const e = new Array(size);
+  e[0] = parent;
+  e[1] = a;
+  return e;
+}
+
+function env2(size, parent, a, b) {
+  const e = new Array(size);
+  e[0] = parent;
+  e[1] = a;
+  e[2] = b;
+  return e;
+}
+
+function invoke(f, args, pos) {
+  const info = f.info;
+  const n = args.length;
+  if (n !== info.nparams && (n < info.required || n > info.nparams)) throw arityError(info, n, pos);
+  const e = env0(info.size, f.env);
+  for (let i = 0; i < n; i++) e[i + 1] = args[i];
+  for (let i = n; i < info.nparams; i++) e[i + 1] = info.defaults[i](e);
+  return runBody(info, e, pos);
+}
+
+/** Fast path for built-ins that call a one-argument function many times (map, filter...). */
+function call1(f, x, pos) {
+  if (f instanceof Closure && f.info.nparams === 1) return runBody(f.info, env1(f.info.size, f.env, x), pos);
+  return callValue(f, [x], pos);
+}
+
+function callBuiltin(b, args, pos) {
+  if (args.length < b.min || args.length > b.max) {
+    const want = b.min === b.max ? `${b.min}` : b.max === Infinity ? `at least ${b.min}` : `${b.min} to ${b.max}`;
+    throw rerr(`${b.name}() takes ${want} argument${want === '1' ? '' : 's'} but got ${args.length}`, pos);
+  }
+  let r;
+  try {
+    r = b.fn(args, pos);
+  } catch (e) {
+    if (e instanceof FathomError && e.pos === null) e.pos = pos;
+    throw e;
+  }
+  return r === undefined ? null : r;
+}
+
+/** Call any Fathom function value (used by builtins such as map and sort). */
+function callValue(f, args, pos) {
+  if (f instanceof Closure) return invoke(f, args, pos);
+  if (f instanceof Builtin) return callBuiltin(f, args, pos);
+  throw rerr(`expected a function but got ${what(f)}`, pos);
+}
+
+function notCallable(f, calleeNode, pos) {
+  const name = calleeNode.type === 'Ident' ? `'${calleeNode.name}'` : 'this value';
+  return rerr(`${name} is ${what(f)}, not a function`, pos);
+}
+
+// --- indexing ----------------------------------------------------------------
+
+function hasSurrogates(s) {
+  return /[\uD800-\uDFFF]/.test(s);
+}
+
+function checkIndex(i, len, pos, what) {
+  if (typeof i !== 'number' || !Number.isInteger(i)) {
+    throw rerr(`${what} index must be a whole number, got ${display(i, true)}`, pos);
+  }
+  const k = i < 0 ? i + len : i;
+  if (k < 0 || k >= len) {
+    throw rerr(`index ${i} is out of range for a ${what} of length ${len}`, pos);
+  }
+  return k;
+}
+
+function indexValue(obj, key, pos) {
+  if (Array.isArray(obj)) return obj[checkIndex(key, obj.length, pos, 'list')];
+  if (obj instanceof Map) {
+    const v = obj.get(key);
+    if (v === undefined) throw missingKey(obj, key, pos);
+    return v;
+  }
+  if (typeof obj === 'string') {
+    if (!hasSurrogates(obj)) return obj[checkIndex(key, obj.length, pos, 'string')];
+    const chars = Array.from(obj);
+    return chars[checkIndex(key, chars.length, pos, 'string')];
+  }
+  if (obj instanceof Range) return obj.start + checkIndex(key, obj.length, pos, 'range');
+  throw rerr(`can't index into ${what(obj)}`, pos);
+}
+
+function missingKey(m, key, pos) {
+  const e = rerr(`map has no key ${display(key, true)}`, pos);
+  const keys = [...m.keys()];
+  if (keys.length > 0 && keys.length <= 8) e.withHint(`its keys are: ${keys.map((k) => display(k, true)).join(', ')}`);
+  e.withHint((e.hint ? e.hint + '. ' : '') + 'use get(m, key, default) or has(m, key) for optional keys');
+  return e;
+}
+
+function setIndex(obj, key, value, pos) {
+  if (Array.isArray(obj)) {
+    obj[checkIndex(key, obj.length, pos, 'list')] = value;
+    return;
+  }
+  if (obj instanceof Map) {
+    if (!isKey(key)) throw rerr(`map keys must be strings, numbers or bools, not ${what(key)}`, pos);
+    obj.set(key, value);
+    return;
+  }
+  if (typeof obj === 'string') throw rerr("strings can't be changed in place; build a new string instead", pos);
+  throw rerr(`can't assign into ${what(obj)} by index`, pos);
+}
+
+function getField(obj, name, pos) {
+  if (obj instanceof Map) {
+    const v = obj.get(name);
+    if (v === undefined) throw missingKey(obj, name, pos);
+    return v;
+  }
+  const e = rerr(`can't read field '${name}' of ${what(obj)}; fields only exist on maps`, pos);
+  if (['len', 'length', 'size', 'count'].includes(name)) e.withHint('use len(x)');
+  else if (Array.isArray(obj) || typeof obj === 'string') e.withHint(`functions are called directly or with a pipe: ${name}(x) or x |> ${name}()`);
+  throw e;
+}
+
+// --- iteration ---------------------------------------------------------------
+
+/** Turn a value into something the for-loop can walk: returns [keys|null, values]. */
+function iterationOf(v, pos) {
+  if (Array.isArray(v)) return v;
+  if (v instanceof Range) return v;
+  if (v instanceof Map) return v;
+  if (typeof v === 'string') return Array.from(v);
+  throw rerr(`can't loop over ${what(v)}`, pos).withHint(
+    typeof v === 'number' ? `to count, loop over a range: for i in 0..${display(v)} { ... }` : null,
+  );
+}
+
+function boolOf(v, ctx, pos) {
+  if (v === true || v === false) return v;
+  throw rerr(`${ctx} must be true or false, got ${what(v)}`, pos).withHint(
+    typeof v === 'number' ? 'compare explicitly, e.g. x != 0' : v === null ? 'compare explicitly, e.g. x != nil' : null,
+  );
+}
+
+// --- compile-time structures -------------------------------------------------
+
+class FnCtx {
+  constructor(parent, name, isTop = false) {
+    this.parent = parent;
+    this.name = name;
+    this.isTop = isTop;
+    this.loops = [];
+  }
+}
+
+class Scope {
+  constructor(parent, fn) {
+    this.parent = parent;
+    this.fn = fn;
+    this.vars = new Map();
+    this.size = 1; // slot 0 holds the parent environment
+    this.unitDecls = new Set(); // names declared in the current compile unit
+  }
+
+  declare(name, mutable, node, compiler) {
+    if (this.unitDecls.has(name)) {
+      throw compiler.cerr(`'${name}' is already defined in this scope`, node).withHint(
+        'use a different name, or declare it with var and assign to it with =',
+      );
+    }
+    this.unitDecls.add(name);
+    const v = { name, index: this.size++, mutable };
+    this.vars.set(name, v);
+    return v;
+  }
+}
+
+function children(n) {
+  switch (n.type) {
+    case 'Program':
+    case 'Block': return n.body;
+    case 'Let': return [n.init];
+    case 'Return': return n.value ? [n.value] : [];
+    case 'While': return [n.cond, n.body];
+    case 'For': return [n.iter, n.body];
+    case 'Try': return [n.body, n.handler];
+    case 'Assign': return [n.target, n.value];
+    case 'ExprStmt': return [n.expr];
+    case 'Template': return n.parts.filter((p) => typeof p !== 'string');
+    case 'List': return n.items;
+    case 'Map': return n.entries.flatMap((e) => [e.key, e.value]);
+    case 'If': return n.otherwise ? [n.cond, n.then, n.otherwise] : [n.cond, n.then];
+    case 'Logical':
+    case 'Compare':
+    case 'Binary': return [n.left, n.right];
+    case 'Not':
+    case 'Neg': return [n.operand];
+    case 'Range': return [n.start, n.end];
+    case 'Convert': return [n.expr];
+    case 'Call': return [n.callee, ...n.args];
+    case 'Index': return [n.obj, n.index];
+    case 'Field': return [n.obj];
+    default: return []; // literals, Ident, Break, Continue, Fn, FnDecl, UnitDecl
+  }
+}
+
+/** Does this node contain break/continue/return (not counting nested functions)? */
+function hasJump(n) {
+  if (n._jump !== undefined) return n._jump;
+  let r = n.type === 'Break' || n.type === 'Continue' || n.type === 'Return';
+  if (!r) for (const c of children(n)) if (hasJump(c)) { r = true; break; }
+  n._jump = r;
+  return r;
+}
+
+/** Does this node create closures (fn expressions or declarations)? */
+function hasFn(n) {
+  if (n._fn !== undefined) return n._fn;
+  let r = n.type === 'Fn' || n.type === 'FnDecl';
+  if (!r) for (const c of children(n)) if (hasFn(c)) { r = true; break; }
+  n._fn = r;
+  return r;
+}
+
+function declaresIn(stmts) {
+  return stmts.some((s) => s.type === 'Let' || s.type === 'FnDecl');
+}
+
+function posOf(n) {
+  return { line: n.line, col: n.col, len: n.len || 1 };
+}
+
+// --- the compiler --------------------------------------------------------------
+
+class Compiler {
+  /**
+   * @param {import('./units.js').UnitRegistry} units
+   * @param {Map<string, any>} globals  builtin names -> values
+   */
+  constructor(units, globals) {
+    this.units = units;
+    this.globals = globals;
+    this.pending = []; // stack of arrays of functions whose bodies are compiled at the end of a block
+    this.topFn = new FnCtx(null, '<main>', true);
+    this.topScope = new Scope(null, this.topFn);
+  }
+
+  cerr(msg, node) {
+    return new FathomError(msg, node ? posOf(node) : null, 'compile');
+  }
+
+  /** Compile a Program node. Returns env => value. Declarations persist in topScope (REPL). */
+  compileProgram(program) {
+    // reset per-unit state (a failed earlier compile may have left entries behind)
+    this.topScope.unitDecls = new Set();
+    this.topFn.loops = [];
+    this.pending = [];
+    return this.body(program.body, this.topScope, true);
+  }
+
+  // --- blocks ---------------------------------------------------------------
+
+  /** Compile statements that run in `scope`'s environment. */
+  body(stmts, scope, isProgram = false) {
+    this.pending.push([]);
+    // hoist function declarations so functions can call each other in any order
+    const hoisted = [];
+    for (const s of stmts) {
+      if (s.type === 'FnDecl') {
+        const slot = scope.declare(s.name, false, s, this);
+        const info = this.fnInfo(s, s.name, scope);
+        hoisted.push({ index: slot.index, info });
+      }
+    }
+    const fns = [];
+    const jumpy = [];
+    for (const s of stmts) {
+      if (s.type === 'UnitDecl') {
+        if (!isProgram) throw this.cerr('unit declarations must be at the top level of the program', s);
+        this.unitDecl(s);
+        continue;
+      }
+      if (s.type === 'FnDecl') continue;
+      fns.push(this.stmt(s, scope));
+      jumpy.push(hasJump(s));
+    }
+    // now that every name in this block is known, compile nested function bodies
+    const mine = this.pending.pop();
+    for (const p of mine) this.fnBody(p.node, p.info, p.scope);
+
+    const seq = makeSeq(fns, jumpy);
+    if (hoisted.length === 0) return seq;
+    if (hoisted.length === 1) {
+      const { index, info } = hoisted[0];
+      return (env) => {
+        env[index] = new Closure(info, env);
+        return seq(env);
+      };
+    }
+    return (env) => {
+      for (let i = 0; i < hoisted.length; i++) env[hoisted[i].index] = new Closure(hoisted[i].info, env);
+      return seq(env);
+    };
+  }
+
+  /** A `{ ... }` block: gets its own environment only if it declares names. */
+  block(node, scope) {
+    if (!declaresIn(node.body)) return this.body(node.body, scope);
+    const s = new Scope(scope, scope.fn);
+    const inner = this.body(node.body, s);
+    const size = s.size;
+    return (env) => {
+      const e = env0(size, env);
+      return inner(e);
+    };
+  }
+
+  // --- statements -----------------------------------------------------------
+
+  stmt(n, scope) {
+    switch (n.type) {
+      case 'ExprStmt': return this.expr(n.expr, scope, true);
+      case 'Let': return this.letStmt(n, scope);
+      case 'Assign': return this.assign(n, scope);
+      case 'Return': return this.returnStmt(n, scope);
+      case 'Break':
+      case 'Continue': {
+        if (scope.fn.loops.length === 0) {
+          throw this.cerr(`'${n.type.toLowerCase()}' can only be used inside a loop`, n);
+        }
+        const sig = n.type === 'Break' ? BREAK : CONTINUE;
+        return () => {
+          signal = sig;
+          return null;
+        };
+      }
+      case 'While': return this.whileStmt(n, scope);
+      case 'For': return this.forStmt(n, scope);
+      case 'Try': return this.tryStmt(n, scope);
+      default:
+        throw this.cerr(`unexpected ${n.type}`, n);
+    }
+  }
+
+  letStmt(n, scope) {
+    if (n.init.type === 'Fn' && n.init.name === null) n.init.name = n.name;
+    const init = this.expr(n.init, scope);
+    const slot = scope.declare(n.name, n.mutable, n.nameTok ?? n, this);
+    const i = slot.index;
+    return (env) => {
+      env[i] = init(env);
+      return null;
+    };
+  }
+
+  returnStmt(n, scope) {
+    if (scope.fn.isTop) throw this.cerr("'return' can only be used inside a function", n);
+    const value = n.value ? this.expr(n.value, scope) : null;
+    if (value === null) {
+      return () => {
+        retVal = null;
+        signal = RETURN;
+        return null;
+      };
+    }
+    return (env) => {
+      retVal = value(env);
+      signal = RETURN;
+      return null;
+    };
+  }
+
+  assign(n, scope) {
+    const t = n.target;
+    const pos = posOf(n);
+    const value = this.expr(n.value, scope);
+    const combine = n.op === '=' ? null : binaryFn(n.op.slice(0, 1));
+
+    if (t.type === 'Ident') {
+      const r = this.resolve(t.name, scope);
+      if (r === null) {
+        if (this.globals.has(t.name)) throw this.cerr(`can't assign to the built-in '${t.name}'`, t);
+        throw this.undefinedVar(t, scope);
+      }
+      if (!r.v.mutable) {
+        throw this.cerr(`can't assign to '${t.name}' because it was declared with let`, t).withHint(
+          `declare it with var to make it changeable: var ${t.name} = ...`,
+        );
+      }
+      const { hops } = r;
+      const i = r.v.index;
+      const name = t.name;
+      const check = r.cross;
+      const frame = (env) => {
+        let e = env;
+        for (let h = hops; h > 0; h--) e = e[0];
+        return e;
+      };
+      if (combine === null) {
+        if (hops === 0) {
+          return (env) => {
+            env[i] = value(env);
+            return null;
+          };
+        }
+        return (env) => {
+          const v = value(env);
+          const e = frame(env);
+          if (check && e[i] === undefined) throw uninit(name, pos);
+          e[i] = v;
+          return null;
+        };
+      }
+      return (env) => {
+        const e = frame(env);
+        const cur = e[i];
+        if (cur === undefined) throw uninit(name, pos);
+        e[i] = combine(cur, value(env), pos);
+        return null;
+      };
+    }
+
+    if (t.type === 'Index') {
+      const obj = this.expr(t.obj, scope);
+      const key = this.expr(t.index, scope);
+      if (combine === null) {
+        return (env) => {
+          const o = obj(env);
+          const k = key(env);
+          setIndex(o, k, value(env), pos);
+          return null;
+        };
+      }
+      return (env) => {
+        const o = obj(env);
+        const k = key(env);
+        const cur = indexValue(o, k, pos);
+        setIndex(o, k, combine(cur, value(env), pos), pos);
+        return null;
+      };
+    }
+
+    // Field
+    const obj = this.expr(t.obj, scope);
+    const name = t.name;
+    return (env) => {
+      const o = obj(env);
+      if (!(o instanceof Map)) throw rerr(`can't set field '${name}' on ${what(o)}; fields only exist on maps`, pos);
+      const v = combine === null ? value(env) : combine(getField(o, name, pos), value(env), pos);
+      o.set(name, v);
+      return null;
+    };
+  }
+
+  whileStmt(n, scope) {
+    const pos = posOf(n);
+    const cond = this.expr(n.cond, scope);
+    const loop = { needsCatch: false };
+    scope.fn.loops.push(loop);
+    let body;
+    let size = 0;
+    const reuse = declaresIn(n.body.body) && !hasFn(n.body);
+    if (reuse) {
+      const s = new Scope(scope, scope.fn);
+      body = this.body(n.body.body, s);
+      size = s.size;
+    } else {
+      body = this.block(n.body, scope);
+    }
+    scope.fn.loops.pop();
+    const jumpy = hasJump(n.body);
+    const needsCatch = loop.needsCatch;
+
+    return (env) => {
+      const e = reuse ? env0(size, env) : env;
+      for (;;) {
+        const c = cond(env);
+        if (c !== true) {
+          if (c === false) break;
+          boolOf(c, 'a while condition', pos);
+        }
+        if (--fuel < 0) throw outOfFuel(pos);
+        if (needsCatch) {
+          try {
+            body(e);
+          } catch (err) {
+            if (err !== JUMP) throw err;
+          }
+        } else {
+          body(e);
+        }
+        if (jumpy && signal !== NONE) {
+          if (signal === BREAK) {
+            signal = NONE;
+            break;
+          }
+          if (signal === CONTINUE) {
+            signal = NONE;
+            continue;
+          }
+          return null; // RETURN: keep the signal, let the function handle it
+        }
+      }
+      return null;
+    };
+  }
+
+  forStmt(n, scope) {
+    const pos = posOf(n);
+    const iter = this.expr(n.iter, scope);
+    const s = new Scope(scope, scope.fn);
+    const names = n.names;
+    if (names.length === 2 && names[0] === names[1]) throw this.cerr('the two loop variables need different names', n);
+    for (const name of names) s.declare(name, false, n, this);
+    const loop = { needsCatch: false };
+    scope.fn.loops.push(loop);
+    const body = this.body(n.body.body, s);
+    scope.fn.loops.pop();
+    const size = s.size;
+    const two = names.length === 2;
+    const fresh = hasFn(n.body); // closures may capture the loop variable: new env per iteration
+    const jumpy = hasJump(n.body);
+    const needsCatch = loop.needsCatch;
+
+    // Runs one iteration; returns true if the loop should stop.
+    const step = (e) => {
+      if (--fuel < 0) throw outOfFuel(pos);
+      if (needsCatch) {
+        try {
+          body(e);
+        } catch (err) {
+          if (err !== JUMP) throw err;
+        }
+      } else {
+        body(e);
+      }
+      if (signal !== NONE) {
+        if (signal === CONTINUE) {
+          signal = NONE;
+          return false;
+        }
+        if (signal === BREAK) signal = NONE;
+        return true; // BREAK, or RETURN (signal stays set)
+      }
+      return false;
+    };
+
+    return (env) => {
+      const it = iterationOf(iter(env), pos);
+      let e = env0(size, env);
+      if (it instanceof Range) {
+        const end = it.end;
+        for (let i = it.start, k = 0; i < end; i++, k++) {
+          if (fresh) e = env0(size, env);
+          if (two) {
+            e[1] = k;
+            e[2] = i;
+          } else {
+            e[1] = i;
+          }
+          if (step(e)) break;
+        }
+      } else if (it instanceof Map) {
+        for (const [k, v] of Array.from(it)) {
+          if (fresh) e = env0(size, env);
+          e[1] = k;
+          if (two) e[2] = v;
+          if (step(e)) break;
+        }
+      } else {
+        for (let i = 0; i < it.length; i++) {
+          if (fresh) e = env0(size, env);
+          if (two) {
+            e[1] = i;
+            e[2] = it[i];
+          } else {
+            e[1] = it[i];
+          }
+          if (step(e)) break;
+        }
+      }
+      return null;
+    };
+  }
+
+  tryStmt(n, scope) {
+    const body = this.block(n.body, scope);
+    const s = new Scope(scope, scope.fn);
+    if (n.name) s.declare(n.name, false, n, this);
+    const handler = this.body(n.handler.body, s);
+    const size = s.size;
+    const hasName = n.name !== null;
+    return (env) => {
+      const savedDepth = depth;
+      try {
+        return body(env);
+      } catch (err) {
+        if (err === JUMP) throw err;
+        const fe = asFathomError(err);
+        if (fe === null || fe.fatal) throw err;
+        depth = savedDepth;
+        const e = env0(size, env);
+        if (hasName) e[1] = fe.value !== undefined ? fe.value : fe.message;
+        return handler(e);
+      }
+    };
+  }
+
+  // --- units ----------------------------------------------------------------
+
+  /** Resolve unit atoms from the lexer into [{def, exp}], reporting unknown units. */
+  unitAtoms(atoms, scope) {
+    return atoms.map((a) => {
+      const def = this.units.lookup(a.name);
+      if (def === null) {
+        const e = new FathomError(`unknown unit '${a.name}'`, { line: a.line, col: a.col, len: a.len }, 'compile');
+        let hint = null;
+        if (scope && this.resolve(a.name, scope) !== null) {
+          hint = `'${a.name}' is a variable; to multiply write a space and '*', e.g. 2 * ${a.name}`;
+        }
+        if (!hint) hint = this.units.suggest(a.name);
+        if (!hint) hint = `declare it first, e.g.  unit ${a.name}  (a new kind of thing) or  unit ${a.name} = 12 inch`;
+        throw e.withHint(hint);
+      }
+      return { def, exp: a.exp };
+    });
+  }
+
+  quantityLiteral(value, atoms, scope) {
+    const res = combineAtoms(this.unitAtoms(atoms, scope));
+    return res.unit === null ? value * res.scale : new Quantity(value * res.scale, res.unit);
+  }
+
+  unitDecl(n) {
+    const name = n.name;
+    const at = n.nameTok ?? n;
+    if (this.units.has(name)) throw this.cerr(`unit '${name}' is already defined`, at);
+    if (this.units.isReservedName(name)) throw this.cerr(`'${name}' is the name of a dimension; choose another unit name`, at);
+    if (n.value === null) {
+      this.units.defineBase(name);
+      return;
+    }
+    const v = this.constEval(n.value);
+    let factor;
+    let dim;
+    if (typeof v === 'number') {
+      factor = v;
+      dim = {};
+    } else {
+      factor = v.v * v.unit.factor;
+      dim = v.unit.dim;
+    }
+    if (!(factor > 0) || !Number.isFinite(factor)) {
+      throw this.cerr(`a unit must be a positive, finite amount (got ${display(v)})`, n.value);
+    }
+    this.units.defineDerived(name, factor, dim, typeof v === 'number' ? null : v.unit);
+  }
+
+  /** Evaluate a constant expression made of numbers and units (for `unit x = ...`). */
+  constEval(n) {
+    const pos = posOf(n);
+    switch (n.type) {
+      case 'Num': return n.value;
+      case 'QtyLit': return this.quantityLiteral(n.value, n.atoms, null);
+      case 'Neg': return ops.neg(this.constEval(n.operand), pos);
+      case 'Binary': {
+        const f = binaryFn(n.op);
+        return f(this.constEval(n.left), this.constEval(n.right), pos);
+      }
+      case 'Convert': {
+        const u = this.targetUnit(n);
+        return ops.convert(this.constEval(n.expr), u, pos);
+      }
+      default:
+        throw this.cerr('a unit definition may only use numbers, units and arithmetic, e.g. unit mile = 5280 ft', n);
+    }
+  }
+
+  targetUnit(n) {
+    const u = exactUnit(this.unitAtoms(n.atoms, null));
+    if (u === null) throw this.cerr('that unit cancels out completely, so there is nothing to convert to', n.unitTok ?? n);
+    return u;
+  }
+
+  // --- names ----------------------------------------------------------------
+
+  resolve(name, scope) {
+    let hops = 0;
+    for (let s = scope; s !== null; s = s.parent, hops++) {
+      const v = s.vars.get(name);
+      if (v !== undefined) return { v, hops, cross: s.fn !== scope.fn };
+    }
+    return null;
+  }
+
+  undefinedVar(n, scope) {
+    const e = this.cerr(`undefined variable '${n.name}'`, n);
+    if (this.units.has(n.name)) {
+      return e.withHint(`'${n.name}' is a unit; units go right after a number without spaces inside, e.g. 1 ${n.name} or 10 m/${n.name}`);
+    }
+    // suggest a similarly named variable (the program's own names first, then built-ins)
+    const names = new Set();
+    for (let s = scope; s !== null; s = s.parent) for (const k of s.vars.keys()) names.add(k);
+    for (const k of this.globals.keys()) names.add(k);
+    let best = null;
+    let bestD = 3;
+    for (const k of names) {
+      const d = editDistance(n.name, k);
+      if (d < bestD) {
+        bestD = d;
+        best = k;
+      }
+    }
+    if (best !== null && bestD <= (n.name.length <= 3 ? 1 : 2)) e.withHint(`did you mean '${best}'?`);
+    return e;
+  }
+
+  ident(n, scope) {
+    const r = this.resolve(n.name, scope);
+    if (r === null) {
+      if (this.globals.has(n.name)) {
+        const g = this.globals.get(n.name);
+        return () => g;
+      }
+      throw this.undefinedVar(n, scope);
+    }
+    const i = r.v.index;
+    const name = n.name;
+    const pos = posOf(n);
+    if (!r.cross) {
+      switch (r.hops) {
+        case 0: return (env) => env[i];
+        case 1: return (env) => env[0][i];
+        case 2: return (env) => env[0][0][i];
+        default: {
+          const hops = r.hops;
+          return (env) => {
+            let e = env;
+            for (let h = hops; h > 0; h--) e = e[0];
+            return e[i];
+          };
+        }
+      }
+    }
+    // captured from an enclosing function: it might not be initialized yet
+    switch (r.hops) {
+      case 1: return (env) => {
+        const v = env[0][i];
+        if (v === undefined) throw uninit(name, pos);
+        return v;
+      };
+      case 2: return (env) => {
+        const v = env[0][0][i];
+        if (v === undefined) throw uninit(name, pos);
+        return v;
+      };
+      default: {
+        const hops = r.hops;
+        return (env) => {
+          let e = env;
+          for (let h = hops; h > 0; h--) e = e[0];
+          const v = e[i];
+          if (v === undefined) throw uninit(name, pos);
+          return v;
+        };
+      }
+    }
+  }
+
+  // --- functions --------------------------------------------------------------
+
+  fnInfo(node, name, scope) {
+    const info = {
+      name: name ?? 'fn',
+      anonymous: name === null || name === undefined,
+      nparams: node.params.length,
+      required: node.params.filter((p) => p.def === null).length,
+      defaults: [],
+      body: null,
+      size: 0,
+      line: node.line,
+    };
+    // compiled at the end of the enclosing block (see body())
+    this.pending[this.pending.length - 1].push({ node, info, scope });
+    return info;
+  }
+
+  fnBody(node, info, scope) {
+    const fn = new FnCtx(scope.fn, info.name);
+    const s = new Scope(scope, fn);
+    this.pending.push([]); // for fn expressions inside default values
+    node.params.forEach((p, idx) => {
+      // a default may use earlier parameters (compiled before this one is declared)
+      if (p.def !== null) info.defaults[idx] = this.expr(p.def, s);
+      s.declare(p.name, true, p, this);
+    });
+    info.body = this.body(tailify(node.body.body), s);
+    for (const p of this.pending.pop()) this.fnBody(p.node, p.info, p.scope);
+    info.size = s.size;
+  }
+
+  // --- expressions ----------------------------------------------------------
+
+  expr(n, scope, stmtCtx = false) {
+    switch (n.type) {
+      case 'Num': {
+        const v = n.value;
+        return () => v;
+      }
+      case 'QtyLit': {
+        const v = this.quantityLiteral(n.value, n.atoms, scope);
+        return () => v;
+      }
+      case 'Str': {
+        const v = n.value;
+        return () => v;
+      }
+      case 'Bool': {
+        const v = n.value;
+        return () => v;
+      }
+      case 'Nil': return () => null;
+      case 'Ident': return this.ident(n, scope);
+      case 'Template': return this.template(n, scope);
+      case 'List': return this.list(n, scope);
+      case 'Map': return this.map(n, scope);
+      case 'Binary': return this.binary(n, scope);
+      case 'Compare': return this.compare(n, scope);
+      case 'Logical': return this.logical(n, scope);
+      case 'Not': {
+        const f = this.expr(n.operand, scope);
+        const pos = posOf(n);
+        return (env) => {
+          const v = f(env);
+          if (v === true) return false;
+          if (v === false) return true;
+          return !boolOf(v, "the operand of 'not'", pos);
+        };
+      }
+      case 'Neg': {
+        const f = this.expr(n.operand, scope);
+        const pos = posOf(n);
+        return (env) => {
+          const v = f(env);
+          return typeof v === 'number' ? -v : ops.neg(v, pos);
+        };
+      }
+      case 'Range': {
+        const a = this.expr(n.start, scope);
+        const b = this.expr(n.end, scope);
+        const inclusive = n.inclusive;
+        const pos = posOf(n);
+        return (env) => {
+          const s = a(env);
+          const e = b(env);
+          if (!Number.isInteger(s) || !Number.isInteger(e)) {
+            throw rerr(`range bounds must be whole numbers, got ${display(s, true)} and ${display(e, true)}`, pos);
+          }
+          return new Range(s, inclusive ? e + 1 : e, inclusive);
+        };
+      }
+      case 'Convert': {
+        const f = this.expr(n.expr, scope);
+        const u = this.targetUnit(n);
+        const pos = posOf(n);
+        return (env) => ops.convert(f(env), u, pos);
+      }
+      case 'Call': return this.call(n, scope);
+      case 'Index': {
+        const o = this.expr(n.obj, scope);
+        const k = this.expr(n.index, scope);
+        const pos = posOf(n);
+        return (env) => {
+          const obj = o(env);
+          const key = k(env);
+          if (Array.isArray(obj) && typeof key === 'number' && key >= 0 && key < obj.length && Number.isInteger(key)) {
+            return obj[key];
+          }
+          return indexValue(obj, key, pos);
+        };
+      }
+      case 'Field': {
+        const o = this.expr(n.obj, scope);
+        const name = n.name;
+        const pos = posOf(n);
+        return (env) => {
+          const obj = o(env);
+          if (obj instanceof Map) {
+            const v = obj.get(name);
+            if (v !== undefined) return v;
+          }
+          return getField(obj, name, pos);
+        };
+      }
+      case 'If': return this.ifExpr(n, scope, stmtCtx);
+      case 'Fn': {
+        const info = this.fnInfo(n, n.name, scope);
+        return (env) => new Closure(info, env);
+      }
+      default:
+        throw this.cerr(`unexpected ${n.type} in expression`, n);
+    }
+  }
+
+  template(n, scope) {
+    const parts = n.parts.map((p) => (typeof p === 'string' ? p : this.expr(p, scope)));
+    return (env) => {
+      let s = '';
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        if (typeof p === 'string') s += p;
+        else {
+          const v = p(env);
+          s += typeof v === 'string' ? v : display(v);
+        }
+      }
+      return s;
+    };
+  }
+
+  list(n, scope) {
+    const items = n.items.map((x) => this.expr(x, scope));
+    const len = items.length;
+    return (env) => {
+      const out = new Array(len);
+      for (let i = 0; i < len; i++) out[i] = items[i](env);
+      return out;
+    };
+  }
+
+  map(n, scope) {
+    const entries = n.entries.map((e) => ({ key: this.expr(e.key, scope), value: this.expr(e.value, scope), pos: posOf(e.key) }));
+    return (env) => {
+      const m = new Map();
+      for (const e of entries) {
+        const k = e.key(env);
+        if (!isKey(k)) throw rerr(`map keys must be strings, numbers or bools, not ${what(k)}`, e.pos);
+        m.set(k, e.value(env));
+      }
+      return m;
+    };
+  }
+
+  binary(n, scope) {
+    const l = this.expr(n.left, scope);
+    const r = this.expr(n.right, scope);
+    const pos = posOf(n);
+    switch (n.op) {
+      case '+': return (env) => {
+        const a = l(env);
+        const b = r(env);
+        return typeof a === 'number' && typeof b === 'number' ? a + b : ops.add(a, b, pos);
+      };
+      case '-': return (env) => {
+        const a = l(env);
+        const b = r(env);
+        return typeof a === 'number' && typeof b === 'number' ? a - b : ops.sub(a, b, pos);
+      };
+      case '*': return (env) => {
+        const a = l(env);
+        const b = r(env);
+        return typeof a === 'number' && typeof b === 'number' ? a * b : ops.mul(a, b, pos);
+      };
+      case '/': return (env) => {
+        const a = l(env);
+        const b = r(env);
+        return typeof a === 'number' && typeof b === 'number' && b !== 0 ? a / b : ops.div(a, b, pos);
+      };
+      case '%': return (env) => ops.mod(l(env), r(env), pos);
+      case '^': return (env) => {
+        const a = l(env);
+        const b = r(env);
+        return typeof a === 'number' && typeof b === 'number' ? a ** b : ops.pow(a, b, pos);
+      };
+    }
+    throw this.cerr(`unknown operator ${n.op}`, n);
+  }
+
+  compare(n, scope) {
+    const l = this.expr(n.left, scope);
+    const r = this.expr(n.right, scope);
+    const pos = posOf(n);
+    switch (n.op) {
+      case '==': return (env) => {
+        const a = l(env);
+        const b = r(env);
+        return a === b || ((typeof a !== 'number' || typeof b !== 'number') && equals(a, b));
+      };
+      case '!=': return (env) => {
+        const a = l(env);
+        const b = r(env);
+        return !(a === b || ((typeof a !== 'number' || typeof b !== 'number') && equals(a, b)));
+      };
+      case '<': return (env) => {
+        const a = l(env);
+        const b = r(env);
+        return typeof a === 'number' && typeof b === 'number' ? a < b : ops.lt(a, b, pos);
+      };
+      case '<=': return (env) => {
+        const a = l(env);
+        const b = r(env);
+        return typeof a === 'number' && typeof b === 'number' ? a <= b : ops.le(a, b, pos);
+      };
+      case '>': return (env) => {
+        const a = l(env);
+        const b = r(env);
+        return typeof a === 'number' && typeof b === 'number' ? a > b : ops.gt(a, b, pos);
+      };
+      case '>=': return (env) => {
+        const a = l(env);
+        const b = r(env);
+        return typeof a === 'number' && typeof b === 'number' ? a >= b : ops.ge(a, b, pos);
+      };
+    }
+    throw this.cerr(`unknown comparison ${n.op}`, n);
+  }
+
+  logical(n, scope) {
+    const l = this.expr(n.left, scope);
+    const r = this.expr(n.right, scope);
+    const pos = posOf(n);
+    const op = n.op;
+    if (op === '??') {
+      return (env) => {
+        const a = l(env);
+        return a !== null ? a : r(env);
+      };
+    }
+    const ctx = `both sides of '${op}'`;
+    if (op === 'and') {
+      return (env) => {
+        const a = l(env);
+        if (a === false) return false;
+        if (a !== true) boolOf(a, ctx, pos);
+        const b = r(env);
+        if (b !== true && b !== false) boolOf(b, ctx, pos);
+        return b;
+      };
+    }
+    return (env) => {
+      const a = l(env);
+      if (a === true) return true;
+      if (a !== false) boolOf(a, ctx, pos);
+      const b = r(env);
+      if (b !== true && b !== false) boolOf(b, ctx, pos);
+      return b;
+    };
+  }
+
+  ifExpr(n, scope, stmtCtx) {
+    const cond = this.expr(n.cond, scope);
+    const then = this.block(n.then, scope);
+    const otherwise = n.otherwise ? this.block(n.otherwise, scope) : null;
+    const pos = posOf(n.cond);
+    let f;
+    if (otherwise === null) {
+      f = (env) => {
+        const c = cond(env);
+        if (c === true) return then(env);
+        if (c !== false) boolOf(c, 'an if condition', pos);
+        return null;
+      };
+    } else {
+      f = (env) => {
+        const c = cond(env);
+        if (c === true) return then(env);
+        if (c !== false) boolOf(c, 'an if condition', pos);
+        return otherwise(env);
+      };
+    }
+    if (stmtCtx || !hasJump(n)) return f;
+    // A jump inside an if that is used as a value: escape with an exception.
+    for (const loop of scope.fn.loops) loop.needsCatch = true;
+    return (env) => {
+      const v = f(env);
+      if (signal !== NONE) throw JUMP;
+      return v;
+    };
+  }
+
+  call(n, scope) {
+    const callee = this.expr(n.callee, scope);
+    const args = n.args.map((a) => this.expr(a, scope));
+    const pos = posOf(n.callee.type === 'Ident' ? n.callee : n);
+    const calleeNode = n.callee;
+    const generic = (f, argv) => {
+      if (f instanceof Closure) return invoke(f, argv, pos);
+      if (f instanceof Builtin) return callBuiltin(f, argv, pos);
+      throw notCallable(f, calleeNode, pos);
+    };
+    switch (args.length) {
+      case 0: return (env) => {
+        const f = callee(env);
+        if (f instanceof Closure && f.info.nparams === 0) return runBody(f.info, env0(f.info.size, f.env), pos);
+        return generic(f, []);
+      };
+      case 1: {
+        const a0 = args[0];
+        return (env) => {
+          const f = callee(env);
+          const x = a0(env);
+          if (f instanceof Closure && f.info.nparams === 1) return runBody(f.info, env1(f.info.size, f.env, x), pos);
+          return generic(f, [x]);
+        };
+      }
+      case 2: {
+        const a0 = args[0];
+        const a1 = args[1];
+        return (env) => {
+          const f = callee(env);
+          const x = a0(env);
+          const y = a1(env);
+          if (f instanceof Closure && f.info.nparams === 2) return runBody(f.info, env2(f.info.size, f.env, x, y), pos);
+          return generic(f, [x, y]);
+        };
+      }
+      default: return (env) => {
+        const f = callee(env);
+        const argv = new Array(args.length);
+        for (let i = 0; i < args.length; i++) argv[i] = args[i](env);
+        return generic(f, argv);
+      };
+    }
+  }
+}
+
+// --- helpers -----------------------------------------------------------------
+
+function uninit(name, pos) {
+  return rerr(`'${name}' was used before it was given a value`, pos).withHint(
+    'a function can refer to variables defined later, but must not be called until they exist',
+  );
+}
+
+function binaryFn(op) {
+  switch (op) {
+    case '+': return ops.add;
+    case '-': return ops.sub;
+    case '*': return ops.mul;
+    case '/': return ops.div;
+    case '%': return ops.mod;
+    case '^': return ops.pow;
+  }
+  throw new Error('bad operator ' + op);
+}
+
+// --- tail-return optimization --------------------------------------------------
+//
+// Inside a function body:
+//   if c { ...; return a }        becomes      if c { ...; a }
+//   rest...                                    else { rest... }
+// and a final `return x` becomes just `x`. Returns that are already in tail
+// position then cost nothing. The rewrite is skipped whenever it could change
+// what a name refers to (hoisted functions, closures, or a repeated `let`).
+
+function nil(n) {
+  return { type: 'Nil', line: n.line, col: n.col, len: 1 };
+}
+
+function tailIf(ifNode) {
+  return {
+    ...ifNode,
+    then: tailBlock(ifNode.then),
+    otherwise: ifNode.otherwise ? tailBlock(ifNode.otherwise) : null,
+    _jump: undefined,
+    _fn: undefined,
+  };
+}
+
+function tailBlock(block) {
+  return { ...block, body: tailify(block.body), _jump: undefined, _fn: undefined };
+}
+
+function tailify(stmts) {
+  if (stmts.length === 0 || stmts.some((s) => s.type === 'FnDecl')) return stmts;
+  for (let i = 0; i < stmts.length - 1; i++) {
+    const s = stmts[i];
+    if (s.type !== 'ExprStmt' || s.expr.type !== 'If' || s.expr.otherwise !== null) continue;
+    const thenBody = s.expr.then.body;
+    if (thenBody.length === 0 || thenBody[thenBody.length - 1].type !== 'Return') continue;
+    const before = stmts.slice(0, i);
+    const rest = stmts.slice(i + 1);
+    // a closure created so far could refer to a later `let` of this body
+    if (before.some(hasFn) || hasFn(s)) break;
+    const earlier = new Set(before.filter((x) => x.type === 'Let').map((x) => x.name));
+    if (rest.some((x) => x.type === 'Let' && earlier.has(x.name))) break;
+    const otherwise = { type: 'Block', line: rest[0].line, col: rest[0].col, len: 1, body: rest };
+    const ifNode = tailIf({ ...s.expr, otherwise });
+    return [...before, { ...s, expr: ifNode, _jump: undefined, _fn: undefined }];
+  }
+  const last = stmts[stmts.length - 1];
+  if (last.type === 'Return') {
+    return [...stmts.slice(0, -1), { type: 'ExprStmt', line: last.line, col: last.col, len: last.len, expr: last.value ?? nil(last) }];
+  }
+  if (last.type === 'ExprStmt' && last.expr.type === 'If') {
+    return [...stmts.slice(0, -1), { ...last, expr: tailIf(last.expr), _jump: undefined, _fn: undefined }];
+  }
+  return stmts;
+}
+
+function makeSeq(fns, jumpy) {
+  const n = fns.length;
+  if (n === 0) return () => null;
+  if (n === 1) return fns[0];
+  const anyJump = jumpy.some((j) => j);
+  if (!anyJump) {
+    if (n === 2) {
+      const [a, b] = fns;
+      return (env) => {
+        a(env);
+        return b(env);
+      };
+    }
+    return (env) => {
+      for (let i = 0; i < n - 1; i++) fns[i](env);
+      return fns[n - 1](env);
+    };
+  }
+  return (env) => {
+    let v = null;
+    for (let i = 0; i < n; i++) {
+      v = fns[i](env);
+      if (signal !== NONE) return v;
+    }
+    return v;
+  };
+}
+
+__mods['compiler.js'] = { resetRuntime, asFathomError, invoke, call1, callBuiltin, callValue, indexValue, Compiler, tailify };
+})();
+
+// ---- src/builtins.js
+(function () {
+const ops = __mods['ops.js'];
+const { FathomError } = __mods['errors.js'];
+const { Quantity, UnitRegistry, Unit, siValue, dimName } = __mods['units.js'];
+const { Builtin, Closure, Range, typeName, display, equals, isKey, fmtNum } = __mods['values.js'];
+const { callValue, call1 } = __mods['compiler.js'];
+// Fathom — built-in functions and constants.
+
+
+
+
+
+
+
+function fail(msg) {
+  return new FathomError(msg, null, 'runtime');
+}
+
+function what(x) {
+  if (x instanceof Quantity) return `a quantity (${display(x)})`;
+  if (x === null) return 'nil';
+  return `a ${typeName(x)}`;
+}
+
+function need(fname, x, type, n) {
+  if (typeName(x) !== type) throw fail(`${fname}() expects a ${type} as argument ${n}, got ${what(x)}`);
+  return x;
+}
+
+function needInt(fname, x, n) {
+  if (typeof x !== 'number' || !Number.isInteger(x)) {
+    throw fail(`${fname}() expects a whole number as argument ${n}, got ${display(x, true)}`);
+  }
+  return x;
+}
+
+function needFn(fname, f, n) {
+  if (!(f instanceof Closure || f instanceof Builtin)) throw fail(`${fname}() expects a function as argument ${n}, got ${what(f)}`);
+  return f;
+}
+
+/** A plain number, or a dimensionless quantity (angles, percent) converted to a number. */
+function plain(fname, x) {
+  if (typeof x === 'number') return x;
+  if (x instanceof Quantity) {
+    if (x.unit.dimensionless) return siValue(x);
+    throw fail(`${fname}() needs a plain number, got ${dimName(x.unit.dimKey)} (${display(x)})`).withHint(
+      `use magnitude(x) to drop the unit, or convert first: magnitude(x to ${x.unit.str})`,
+    );
+  }
+  throw fail(`${fname}() needs a number, got ${what(x)}`);
+}
+
+/** Values a list-like argument (list, range, string) can produce. */
+function items(fname, x) {
+  if (Array.isArray(x)) return x;
+  if (x instanceof Range) {
+    if (x.length > 1e8) throw fail(`${fname}(): range is too large`);
+    const out = new Array(x.length);
+    for (let i = 0; i < out.length; i++) out[i] = x.start + i;
+    return out;
+  }
+  if (typeof x === 'string') return Array.from(x);
+  throw fail(`${fname}() expects a list, got ${what(x)}`);
+}
+
+/** Apply fn to the magnitude of a number or quantity, keeping the unit. */
+function onValue(x, fname, f) {
+  if (typeof x === 'number') return f(x);
+  if (x instanceof Quantity) return new Quantity(f(x.v), x.unit);
+  throw fail(`${fname}() needs a number, got ${what(x)}`);
+}
+
+/** Round half away from zero. Uses 15 significant digits first so 1.005 rounds to 1.01. */
+function roundTo(v, digits) {
+  if (!Number.isFinite(v)) return v;
+  const p = 10 ** digits;
+  const scaled = Number((Math.abs(v) * p).toPrecision(15));
+  const r = Math.round(scaled) / p;
+  return v < 0 ? -r : r;
+}
+
+function strChars(s) {
+  return Array.from(s);
+}
+
+function normIndex(i, len) {
+  const k = i < 0 ? i + len : i;
+  return Math.max(0, Math.min(len, k));
+}
+
+const NUM_RE = /^[+-]?(\d[\d_]*)?(\.\d+)?([eE][+-]?\d+)?$/;
+
+let kelvinUnit = null;
+let secondUnit = null;
+function unitNamed(name) {
+  return new Unit([{ def: UnitRegistry.builtinDef(name), exp: 1 }]);
+}
+function K() {
+  return kelvinUnit ?? (kelvinUnit = unitNamed('K'));
+}
+function S() {
+  return secondUnit ?? (secondUnit = unitNamed('s'));
+}
+
+function needKelvin(fname, q) {
+  if (!(q instanceof Quantity) || q.unit.dimKey !== 'temperature') {
+    throw fail(`${fname}() expects a temperature such as 300 K, got ${what(q)}`);
+  }
+  return siValue(q);
+}
+
+/**
+ * Create the global built-ins for one interpreter.
+ * @param {{out: (text: string) => void}} ctx
+ */
+function makeBuiltins(ctx) {
+  const g = new Map();
+  const def = (name, min, max, fn) => g.set(name, new Builtin(name, fn, min, max));
+  const startTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+  // --- output & checks ---
+  def('print', 0, Infinity, (args) => {
+    ctx.out(args.map((a) => display(a)).join(' ') + '\n');
+    return null;
+  });
+  def('assert', 1, 2, (args) => {
+    if (args[0] !== true) {
+      if (args[0] !== false) throw fail(`assert() expects true or false, got ${what(args[0])}`);
+      throw fail(args.length > 1 ? `assertion failed: ${display(args[1])}` : 'assertion failed');
+    }
+    return null;
+  });
+  def('error', 1, 1, (args) => {
+    const e = fail(display(args[0]));
+    e.value = args[0];
+    throw e;
+  });
+
+  // --- types ---
+  def('type', 1, 1, (args) => typeName(args[0]));
+  def('str', 1, 1, (args) => display(args[0]));
+  def('num', 1, 1, (args) => {
+    const x = args[0];
+    if (typeof x === 'number') return x;
+    if (typeof x === 'string') {
+      const s = x.trim();
+      if (s !== '' && s !== '.' && NUM_RE.test(s) && /\d/.test(s)) return Number(s.replace(/_/g, ''));
+      throw fail(`num() can't read ${display(x, true)} as a number`);
+    }
+    if (x instanceof Quantity) throw fail('num() got a quantity; use magnitude(x) to get its number');
+    if (typeof x === 'boolean') return x ? 1 : 0;
+    throw fail(`num() can't convert ${what(x)} to a number`);
+  });
+  def('int', 1, 1, (args) => onValue(args[0], 'int', Math.trunc));
+
+  // --- collections ---
+  def('len', 1, 1, (args) => {
+    const x = args[0];
+    if (typeof x === 'string') return /[\uD800-\uDFFF]/.test(x) ? strChars(x).length : x.length;
+    if (Array.isArray(x)) return x.length;
+    if (x instanceof Map) return x.size;
+    if (x instanceof Range) return x.length;
+    throw fail(`len() expects a string, list, map or range, got ${what(x)}`);
+  });
+  def('push', 2, Infinity, (args) => {
+    const xs = args[0];
+    if (!Array.isArray(xs)) need('push', xs, 'list', 1);
+    if (args.length === 2) {
+      xs.push(args[1]);
+      return xs;
+    }
+    for (let i = 1; i < args.length; i++) xs.push(args[i]);
+    return xs;
+  });
+  def('pop', 1, 1, (args) => {
+    const xs = need('pop', args[0], 'list', 1);
+    if (xs.length === 0) throw fail('pop() from an empty list');
+    return xs.pop();
+  });
+  def('insert', 3, 3, (args) => {
+    const xs = need('insert', args[0], 'list', 1);
+    const i = needInt('insert', args[1], 2);
+    const k = i < 0 ? i + xs.length : i;
+    if (k < 0 || k > xs.length) throw fail(`insert(): index ${i} is out of range for a list of length ${xs.length}`);
+    xs.splice(k, 0, args[2]);
+    return xs;
+  });
+  def('remove', 2, 2, (args) => {
+    const [c, k] = args;
+    if (Array.isArray(c)) {
+      const i = needInt('remove', k, 2);
+      const j = i < 0 ? i + c.length : i;
+      if (j < 0 || j >= c.length) throw fail(`remove(): index ${i} is out of range for a list of length ${c.length}`);
+      return c.splice(j, 1)[0];
+    }
+    if (c instanceof Map) {
+      if (!c.has(k)) throw fail(`remove(): map has no key ${display(k, true)}`);
+      const v = c.get(k);
+      c.delete(k);
+      return v;
+    }
+    throw fail(`remove() expects a list or map, got ${what(c)}`);
+  });
+  def('keys', 1, 1, (args) => [...need('keys', args[0], 'map', 1).keys()]);
+  def('values', 1, 1, (args) => [...need('values', args[0], 'map', 1).values()]);
+  def('has', 2, 2, (args) => need('has', args[0], 'map', 1).has(args[1]));
+  def('get', 2, 3, (args) => {
+    const [c, k] = args;
+    const d = args.length > 2 ? args[2] : null;
+    if (c instanceof Map) {
+      const v = c.get(k);
+      return v === undefined ? d : v;
+    }
+    if (Array.isArray(c)) {
+      if (typeof k !== 'number' || !Number.isInteger(k)) return d;
+      const i = k < 0 ? k + c.length : k;
+      return i >= 0 && i < c.length ? c[i] : d;
+    }
+    throw fail(`get() expects a map or list, got ${what(c)}`);
+  });
+  def('contains', 2, 2, (args) => {
+    const [c, x] = args;
+    if (typeof c === 'string') {
+      if (typeof x !== 'string') throw fail(`contains() on a string needs a string to look for, got ${what(x)}`);
+      return c.includes(x);
+    }
+    if (Array.isArray(c)) return c.some((v) => equals(v, x));
+    if (c instanceof Map) return c.has(x);
+    if (c instanceof Range) return Number.isInteger(x) && x >= c.start && x < c.end;
+    throw fail(`contains() expects a string, list, map or range, got ${what(c)}`);
+  });
+  def('index_of', 2, 2, (args) => {
+    const [c, x] = args;
+    if (typeof c === 'string') {
+      if (typeof x !== 'string') throw fail(`index_of() on a string needs a string, got ${what(x)}`);
+      const i = c.indexOf(x);
+      return i < 0 ? null : Array.from(c.slice(0, i)).length;
+    }
+    const xs = items('index_of', c);
+    const i = xs.findIndex((v) => equals(v, x));
+    return i < 0 ? null : i;
+  });
+  def('slice', 2, 3, (args) => {
+    const c = args[0];
+    const isStr = typeof c === 'string';
+    if (!isStr && !Array.isArray(c)) throw fail(`slice() expects a list or string, got ${what(c)}`);
+    const seq = isStr ? strChars(c) : c;
+    const a = normIndex(needInt('slice', args[1], 2), seq.length);
+    const b = args.length > 2 && args[2] !== null ? normIndex(needInt('slice', args[2], 3), seq.length) : seq.length;
+    const out = seq.slice(a, Math.max(a, b));
+    return isStr ? out.join('') : out;
+  });
+  def('reverse', 1, 1, (args) => {
+    const c = args[0];
+    if (typeof c === 'string') return strChars(c).reverse().join('');
+    return items('reverse', c).slice().reverse();
+  });
+  def('list', 1, 1, (args) => {
+    const c = args[0];
+    if (c instanceof Map) return [...c.keys()];
+    return items('list', c).slice();
+  });
+  def('range', 1, 3, (args, pos) => {
+    let start = 0;
+    let end;
+    let step = 1;
+    if (args.length === 1) end = needInt('range', args[0], 1);
+    else {
+      start = needInt('range', args[0], 1);
+      end = needInt('range', args[1], 2);
+      if (args.length === 3) step = needInt('range', args[2], 3);
+    }
+    if (step === 0) throw fail('range() step must not be 0');
+    const count = Math.max(0, Math.ceil((end - start) / step));
+    if (count > 1e8) throw fail('range() would be too large');
+    const out = new Array(count);
+    for (let i = 0; i < count; i++) out[i] = start + i * step;
+    return out;
+  });
+  def('zip', 2, 2, (args) => {
+    const a = items('zip', args[0]);
+    const b = items('zip', args[1]);
+    const n = Math.min(a.length, b.length);
+    const out = new Array(n);
+    for (let i = 0; i < n; i++) out[i] = [a[i], b[i]];
+    return out;
+  });
+  def('sort', 1, 2, (args, pos) => {
+    const xs = items('sort', args[0]).slice();
+    const key = args.length > 1 ? needFn('sort', args[1], 2) : null;
+    if (key === null) return xs.sort((a, b) => ops.compare(a, b, pos));
+    const keyed = xs.map((x) => [call1(key, x, pos), x]);
+    keyed.sort((a, b) => ops.compare(a[0], b[0], pos));
+    return keyed.map((p) => p[1]);
+  });
+  def('join', 1, 2, (args) => {
+    const xs = items('join', args[0]);
+    const sep = args.length > 1 ? need('join', args[1], 'string', 2) : '';
+    return xs.map((x) => display(x)).join(sep);
+  });
+  def('split', 1, 2, (args) => {
+    const s = need('split', args[0], 'string', 1);
+    if (args.length < 2 || args[1] === null) {
+      const t = s.trim();
+      return t === '' ? [] : t.split(/\s+/);
+    }
+    const sep = need('split', args[1], 'string', 2);
+    if (sep === '') return strChars(s);
+    return s.split(sep);
+  });
+
+  // --- higher-order ---
+  def('map', 2, 2, (args, pos) => {
+    const xs = items('map', args[0]);
+    const f = needFn('map', args[1], 2);
+    const out = new Array(xs.length);
+    for (let i = 0; i < xs.length; i++) out[i] = call1(f, xs[i], pos);
+    return out;
+  });
+  def('filter', 2, 2, (args, pos) => {
+    const xs = items('filter', args[0]);
+    const f = needFn('filter', args[1], 2);
+    const out = [];
+    for (const x of xs) {
+      const keep = call1(f, x, pos);
+      if (keep === true) out.push(x);
+      else if (keep !== false) throw fail(`filter() function must return true or false, got ${what(keep)}`);
+    }
+    return out;
+  });
+  def('reduce', 2, 3, (args, pos) => {
+    const xs = items('reduce', args[0]);
+    const f = needFn('reduce', args[1], 2);
+    let i = 0;
+    let acc;
+    if (args.length > 2) acc = args[2];
+    else {
+      if (xs.length === 0) throw fail('reduce() of an empty list needs a starting value');
+      acc = xs[0];
+      i = 1;
+    }
+    for (; i < xs.length; i++) acc = callValue(f, [acc, xs[i]], pos);
+    return acc;
+  });
+  const truthTest = (fname, polarity) => (args, pos) => {
+    const xs = items(fname, args[0]);
+    const f = args.length > 1 ? needFn(fname, args[1], 2) : null;
+    for (const x of xs) {
+      const r = f ? call1(f, x, pos) : x;
+      if (r !== true && r !== false) throw fail(`${fname}() needs true/false values, got ${what(r)}`);
+      if (r === polarity) return polarity;
+    }
+    return !polarity;
+  };
+  def('any', 1, 2, truthTest('any', true));
+  def('all', 1, 2, truthTest('all', false));
+
+  // --- numbers & quantities ---
+  def('sum', 1, 1, (args, pos) => {
+    const xs = items('sum', args[0]);
+    if (xs.length === 0) return 0;
+    let acc = xs[0];
+    if (typeof acc !== 'number' && !(acc instanceof Quantity)) throw fail(`sum() needs numbers, got ${what(acc)}`);
+    for (let i = 1; i < xs.length; i++) {
+      const x = xs[i];
+      acc = typeof acc === 'number' && typeof x === 'number' ? acc + x : ops.add(acc, x, pos);
+    }
+    return acc;
+  });
+  const extreme = (fname, sign) => (args, pos) => {
+    const xs = args.length === 1 ? items(fname, args[0]) : args;
+    if (xs.length === 0) throw fail(`${fname}() of an empty list`);
+    let best = xs[0];
+    for (let i = 1; i < xs.length; i++) if (ops.compare(xs[i], best, pos) * sign > 0) best = xs[i];
+    return best;
+  };
+  def('min', 1, Infinity, extreme('min', -1));
+  def('max', 1, Infinity, extreme('max', 1));
+  def('abs', 1, 1, (args) => onValue(args[0], 'abs', Math.abs));
+  def('floor', 1, 1, (args) => onValue(args[0], 'floor', Math.floor));
+  def('ceil', 1, 1, (args) => onValue(args[0], 'ceil', Math.ceil));
+  def('round', 1, 2, (args) => {
+    const d = args.length > 1 ? needInt('round', args[1], 2) : 0;
+    if (d < 0 || d > 15) throw fail('round() digits must be between 0 and 15');
+    return onValue(args[0], 'round', (v) => roundTo(v, d));
+  });
+  def('fixed', 2, 2, (args) => {
+    const d = needInt('fixed', args[1], 2);
+    if (d < 0 || d > 20) throw fail('fixed() digits must be between 0 and 20');
+    const x = args[0];
+    if (typeof x === 'number') return roundTo(x, Math.min(d, 15)).toFixed(d);
+    if (x instanceof Quantity) return `${roundTo(x.v, Math.min(d, 15)).toFixed(d)} ${x.unit.str}`;
+    throw fail(`fixed() needs a number, got ${what(x)}`);
+  });
+  def('sqrt', 1, 1, (args, pos) => {
+    const x = args[0];
+    if (typeof x === 'number') {
+      if (x < 0) throw fail(`sqrt() of a negative number (${fmtNum(x)})`);
+      return Math.sqrt(x);
+    }
+    if (x instanceof Quantity) {
+      if (x.v < 0) throw fail(`sqrt() of a negative quantity (${display(x)})`);
+      return ops.pow(x, 0.5, pos);
+    }
+    throw fail(`sqrt() needs a number, got ${what(x)}`);
+  });
+  const math1 = (name, f, check) => def(name, 1, 1, (args) => {
+    const x = plain(name, args[0]);
+    if (check) check(x);
+    return f(x);
+  });
+  math1('sin', Math.sin);
+  math1('cos', Math.cos);
+  math1('tan', Math.tan);
+  math1('asin', Math.asin, (x) => { if (x < -1 || x > 1) throw fail('asin() needs a value between -1 and 1'); });
+  math1('acos', Math.acos, (x) => { if (x < -1 || x > 1) throw fail('acos() needs a value between -1 and 1'); });
+  math1('atan', Math.atan);
+  math1('exp', Math.exp);
+  math1('log10', Math.log10, (x) => { if (x <= 0) throw fail('log10() needs a positive number'); });
+  def('log', 1, 2, (args) => {
+    const x = plain('log', args[0]);
+    if (x <= 0) throw fail('log() needs a positive number');
+    if (args.length === 1) return Math.log(x);
+    const b = plain('log', args[1]);
+    if (b <= 0 || b === 1) throw fail('log() base must be positive and not 1');
+    return Math.log(x) / Math.log(b);
+  });
+  def('atan2', 2, 2, (args) => {
+    const [y, x] = args;
+    if (y instanceof Quantity || x instanceof Quantity) {
+      if (!(y instanceof Quantity && x instanceof Quantity) || y.unit.dimKey !== x.unit.dimKey) {
+        throw fail('atan2() needs two plain numbers or two quantities of the same dimension');
+      }
+      return Math.atan2(siValue(y), siValue(x));
+    }
+    return Math.atan2(plain('atan2', y), plain('atan2', x));
+  });
+  def('magnitude', 1, 1, (args) => {
+    const x = args[0];
+    if (typeof x === 'number') return x;
+    if (x instanceof Quantity) return x.v;
+    throw fail(`magnitude() needs a number or quantity, got ${what(x)}`);
+  });
+  def('unit_of', 1, 1, (args) => {
+    const x = args[0];
+    if (typeof x === 'number') return '';
+    if (x instanceof Quantity) return x.unit.str;
+    throw fail(`unit_of() needs a number or quantity, got ${what(x)}`);
+  });
+  def('dim', 1, 1, (args) => {
+    const x = args[0];
+    if (typeof x === 'number') return 'dimensionless';
+    if (x instanceof Quantity) return dimName(x.unit.dimKey);
+    throw fail(`dim() needs a number or quantity, got ${what(x)}`);
+  });
+  def('random', 0, 0, () => Math.random());
+  def('random_int', 2, 2, (args) => {
+    const lo = needInt('random_int', args[0], 1);
+    const hi = needInt('random_int', args[1], 2);
+    if (hi < lo) throw fail('random_int(lo, hi) needs lo <= hi');
+    return lo + Math.floor(Math.random() * (hi - lo + 1));
+  });
+  def('clock', 0, 0, () => {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    return new Quantity((now - startTime) / 1000, S());
+  });
+
+  // --- temperatures (offset scales are functions, not units) ---
+  def('celsius', 1, 1, (args) => new Quantity(plain('celsius', args[0]) + 273.15, K()));
+  def('fahrenheit', 1, 1, (args) => new Quantity((plain('fahrenheit', args[0]) - 32) * 5 / 9 + 273.15, K()));
+  def('to_celsius', 1, 1, (args) => Number((needKelvin('to_celsius', args[0]) - 273.15).toPrecision(15)));
+  def('to_fahrenheit', 1, 1, (args) => Number(((needKelvin('to_fahrenheit', args[0]) - 273.15) * 9 / 5 + 32).toPrecision(15)));
+
+  // --- strings ---
+  const str1 = (name, f) => def(name, 1, 1, (args) => f(need(name, args[0], 'string', 1)));
+  str1('upper', (s) => s.toUpperCase());
+  str1('lower', (s) => s.toLowerCase());
+  str1('trim', (s) => s.trim());
+  def('replace', 3, 3, (args) => {
+    const s = need('replace', args[0], 'string', 1);
+    const a = need('replace', args[1], 'string', 2);
+    const b = need('replace', args[2], 'string', 3);
+    if (a === '') throw fail("replace() can't replace an empty string");
+    return s.split(a).join(b);
+  });
+  def('starts_with', 2, 2, (args) => need('starts_with', args[0], 'string', 1).startsWith(need('starts_with', args[1], 'string', 2)));
+  def('ends_with', 2, 2, (args) => need('ends_with', args[0], 'string', 1).endsWith(need('ends_with', args[1], 'string', 2)));
+
+  // --- constants ---
+  g.set('pi', Math.PI);
+  g.set('tau', 2 * Math.PI);
+  g.set('inf', Infinity);
+
+  return g;
+}
+
+/** Names of all built-ins (for docs, highlighting and tests). */
+function builtinNames() {
+  return [...makeBuiltins({ out() {} }).keys()];
+}
+
+
+
+__mods['builtins.js'] = { isKey, makeBuiltins, builtinNames };
+})();
+
+// ---- src/lexer.js
+(function () {
+const { FathomError } = __mods['errors.js'];
+// Fathom — lexer.
+//
+// Notable rules:
+//  * A unit may follow a number literal: `9.81 m/s^2`, `5km`, `1 J/(kg*K)`.
+//    The unit is a contiguous run (no spaces inside), so `10 m / 2` divides.
+//  * After the keyword `to`, a unit is expected: `speed to km/h`.
+//  * Newlines end statements, except inside ( ) and [ ].
+//  * Strings support interpolation: "speed: {v to km/h}".
+
+
+
+const KEYWORDS = new Set([
+  'let', 'var', 'fn', 'return', 'if', 'else', 'while', 'for', 'in', 'break', 'continue',
+  'true', 'false', 'nil', 'and', 'or', 'not', 'to', 'unit', 'try', 'catch',
+]);
+
+const SUPERSCRIPTS = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
+
+const ID_START = /[\p{L}_]/u;
+const ID_PART = /[\p{L}\p{Nd}_]/u;
+
+function isDigit(c) {
+  return c >= '0' && c <= '9';
+}
+
+function isIdStart(c) {
+  return c !== undefined && c !== '' && ID_START.test(c);
+}
+
+function isIdPart(c) {
+  return c !== undefined && c !== '' && ID_PART.test(c);
+}
+
+class Token {
+  constructor(type, value, line, col, len) {
+    this.type = type; // 'num' | 'str' | 'ident' | 'unit' | 'newline' | 'eof' | keyword | operator
+    this.value = value;
+    this.line = line;
+    this.col = col;
+    this.len = len;
+  }
+}
+
+// Longest operators first.
+const OPERATORS = [
+  '..=', '|>', '??', '==', '!=', '<=', '>=', '+=', '-=', '*=', '/=', '..',
+  '+', '-', '*', '/', '%', '^', '=', '<', '>', '(', ')', '[', ']', '{', '}', ',', ':', '.', ';',
+];
+
+class Lexer {
+  constructor(source) {
+    this.src = source;
+    this.i = 0;
+    this.line = 1;
+    this.col = 1;
+    this.tokens = [];
+    this.brackets = []; // stack of '(' '[' '{' to decide if newlines matter
+  }
+
+  error(msg, line = this.line, col = this.col, len = 1) {
+    return new FathomError(msg, { line, col, len }, 'syntax');
+  }
+
+  peek(o = 0) {
+    return this.src[this.i + o];
+  }
+
+  /** Read one code point (handles astral characters). */
+  peekCp() {
+    const cp = this.src.codePointAt(this.i);
+    return cp === undefined ? undefined : String.fromCodePoint(cp);
+  }
+
+  advance(n = 1) {
+    for (let k = 0; k < n; k++) {
+      const c = this.src[this.i++];
+      if (c === '\n') {
+        this.line++;
+        this.col = 1;
+      } else {
+        this.col++;
+      }
+    }
+  }
+
+  advanceCp() {
+    const c = this.peekCp();
+    this.i += c.length;
+    this.col++;
+    return c;
+  }
+
+  newlinesMatter() {
+    const n = this.brackets.length;
+    return n === 0 || this.brackets[n - 1] === '{';
+  }
+
+  push(type, value, line, col, len) {
+    const t = new Token(type, value, line, col, len);
+    this.tokens.push(t);
+    return t;
+  }
+
+  /** Tokenize the whole source. */
+  tokenize() {
+    for (;;) {
+      const t = this.next();
+      if (t === null) continue;
+      if (t.type === 'eof') break;
+    }
+    return this.tokens;
+  }
+
+  skipSpaceAndComments() {
+    for (;;) {
+      const c = this.peek();
+      if (c === ' ' || c === '\t' || c === '\r') {
+        this.advance();
+      } else if (c === '#') {
+        while (this.i < this.src.length && this.peek() !== '\n') this.advance();
+      } else if (c === '\\' && (this.peek(1) === '\n' || (this.peek(1) === '\r' && this.peek(2) === '\n'))) {
+        // explicit line continuation
+        this.advance(this.peek(1) === '\n' ? 2 : 3);
+      } else {
+        return;
+      }
+    }
+  }
+
+  /** Produce the next token (also appended to this.tokens). Returns null for skipped input. */
+  next() {
+    this.skipSpaceAndComments();
+    const line = this.line;
+    const col = this.col;
+    if (this.i >= this.src.length) {
+      if (this.brackets.length) {
+        // let the parser report the unclosed bracket with a good position
+      }
+      this.pushNewline(line, col);
+      return this.push('eof', null, line, col, 1);
+    }
+    const c = this.peek();
+
+    if (c === '\n') {
+      this.advance();
+      if (this.newlinesMatter()) this.pushNewline(line, col);
+      return null;
+    }
+    if (isDigit(c) || (c === '.' && isDigit(this.peek(1)) && !this.prevIsValue())) {
+      return this.number();
+    }
+    if (c === '"') return this.string();
+
+    const cp = this.peekCp();
+    if (isIdStart(cp)) {
+      const word = this.identifier();
+      if (KEYWORDS.has(word)) {
+        const last = this.tokens[this.tokens.length - 1];
+        // after '.', any word is a field name: route.to, config.in
+        if (last !== undefined && last.type === '.') return this.push('ident', word, line, col, word.length);
+        const t = this.push(word, word, line, col, word.length);
+        // `to` converts, except as a map key: {from: "A", to: "B"}
+        if (word === 'to' && !this.nextNonSpaceIs(':')) this.unitAfterTo(t);
+        return t;
+      }
+      return this.push('ident', word, line, col, word.length);
+    }
+
+    // friendly errors for operators from other languages
+    const two = c + (this.peek(1) ?? '');
+    if (two === '&&') throw this.error("use 'and' instead of '&&'", line, col, 2);
+    if (two === '||') throw this.error("use 'or' instead of '||'", line, col, 2);
+    if (two === '**') throw this.error("use '^' for powers, e.g. 2^10", line, col, 2);
+    if (two === '=>' ) throw this.error("lambdas are written fn(x) x * 2", line, col, 2);
+    if (two === '//') throw this.error("comments start with '#'", line, col, 2);
+    if (c === '!' && this.peek(1) !== '=') throw this.error("use 'not' instead of '!'", line, col, 1);
+
+    for (const op of OPERATORS) {
+      if (this.src.startsWith(op, this.i)) {
+        this.advance(op.length);
+        if (op === '(' || op === '[' || op === '{') this.brackets.push(op);
+        else if (op === ')' || op === ']' || op === '}') this.brackets.pop();
+        return this.push(op, op, line, col, op.length);
+      }
+    }
+    throw this.error(`unexpected character '${cp}'`, line, col, 1);
+  }
+
+  pushNewline(line, col) {
+    const last = this.tokens[this.tokens.length - 1];
+    if (last === undefined || last.type === 'newline') return;
+    this.push('newline', null, line, col, 1);
+  }
+
+  nextNonSpaceIs(ch) {
+    let j = this.i;
+    while (this.src[j] === ' ' || this.src[j] === '\t') j++;
+    return this.src[j] === ch;
+  }
+
+  prevIsValue() {
+    const last = this.tokens[this.tokens.length - 1];
+    return last !== undefined && (last.type === 'ident' || last.type === 'num' || last.type === ')' || last.type === ']');
+  }
+
+  identifier() {
+    let s = '';
+    while (this.i < this.src.length) {
+      const c = this.peekCp();
+      if (!isIdPart(c)) break;
+      s += this.advanceCp();
+    }
+    return s;
+  }
+
+  number() {
+    const line = this.line;
+    const col = this.col;
+    const start = this.i;
+    const digits = () => {
+      let any = false;
+      while (isDigit(this.peek()) || (this.peek() === '_' && isDigit(this.peek(1)) && any)) {
+        this.advance();
+        any = true;
+      }
+      return any;
+    };
+    digits();
+    if (this.peek() === '.' && isDigit(this.peek(1))) {
+      this.advance();
+      digits();
+    }
+    if ((this.peek() === 'e' || this.peek() === 'E')) {
+      const sign = this.peek(1) === '+' || this.peek(1) === '-' ? 1 : 0;
+      if (isDigit(this.peek(1 + sign))) {
+        this.advance(1 + sign);
+        digits();
+      }
+    }
+    const text = this.src.slice(start, this.i);
+    const value = Number(text.replace(/_/g, ''));
+    if (!Number.isFinite(value)) throw this.error(`number '${text}' is too large`, line, col, text.length);
+    const len = this.i - start;
+    const tok = this.push('num', value, line, col, len);
+    tok.unit = this.maybeUnit();
+    if (tok.unit) tok.len = this.i - start;
+    return tok;
+  }
+
+  /** After a number: optional spaces then a unit (unless the word is a keyword). */
+  maybeUnit() {
+    const save = { i: this.i, line: this.line, col: this.col };
+    while (this.peek() === ' ' || this.peek() === '\t') this.advance();
+    const c = this.peekCp();
+    if (!isIdStart(c)) {
+      Object.assign(this, save);
+      return null;
+    }
+    // look at the whole word: keywords end the number (e.g. `if x > 5 and y`)
+    const wordStart = { i: this.i, line: this.line, col: this.col };
+    const word = this.identifier();
+    Object.assign(this, wordStart);
+    if (KEYWORDS.has(word)) {
+      Object.assign(this, save);
+      return null;
+    }
+    return this.unitExpr();
+  }
+
+  /** After `to`: a unit is required. */
+  unitAfterTo(tok) {
+    while (this.peek() === ' ' || this.peek() === '\t') this.advance();
+    const line = this.line;
+    const col = this.col;
+    const c = this.peekCp();
+    if (!(isIdStart(c) || (c === '(' && isIdStart(this.src[this.i + 1])))) {
+      throw this.error("expected a unit after 'to' (for example: to km/h)", line, col, 1);
+    }
+    const atoms = this.unitExpr();
+    this.push('unit', atoms, line, col, this.col - col);
+  }
+
+  /**
+   * unit_expr   := unit_factor (('*' | '·' | '/') unit_factor)*
+   * unit_factor := NAME ('^' INT | superscript)? | '(' unit_expr ')' ('^' INT)?
+   * Returns a flat list of atoms {name, exp, line, col}.
+   */
+  unitExpr() {
+    let atoms = this.unitFactor();
+    for (;;) {
+      const c = this.peek();
+      if ((c === '*' || c === '·' || c === '/') && this.unitFactorStartsAt(this.i + 1)) {
+        this.advance();
+        const f = this.unitFactor();
+        if (c === '/') for (const a of f) a.exp = -a.exp;
+        atoms = atoms.concat(f);
+      } else {
+        return atoms;
+      }
+    }
+  }
+
+  unitFactorStartsAt(j) {
+    const cp = this.src.codePointAt(j);
+    if (cp === undefined) return false;
+    const c = String.fromCodePoint(cp);
+    if (isIdStart(c)) return true;
+    // '(' starts a unit group only if a unit name follows: `3 m/(2 s)` is division.
+    if (c === '(') {
+      const cp2 = this.src.codePointAt(j + 1);
+      return cp2 !== undefined && isIdStart(String.fromCodePoint(cp2));
+    }
+    return false;
+  }
+
+  unitFactor() {
+    const line = this.line;
+    const col = this.col;
+    let atoms;
+    if (this.peek() === '(') {
+      this.advance();
+      atoms = this.unitExpr();
+      if (this.peek() !== ')') throw this.error("expected ')' to close the unit", this.line, this.col, 1);
+      this.advance();
+    } else {
+      if (!isIdStart(this.peekCp())) throw this.error('expected a unit name', line, col, 1);
+      const name = this.identifier();
+      atoms = [{ name, exp: 1, line, col, len: [...name].length }];
+    }
+    const exp = this.unitExponent();
+    if (exp !== 1) for (const a of atoms) a.exp *= exp;
+    return atoms;
+  }
+
+  unitExponent() {
+    if (this.peek() === '^') {
+      const neg = this.peek(1) === '-';
+      const d = this.peek(neg ? 2 : 1);
+      if (isDigit(d)) {
+        this.advance(neg ? 2 : 1);
+        let s = '';
+        while (isDigit(this.peek())) {
+          s += this.peek();
+          this.advance();
+        }
+        const n = Number(s);
+        return neg ? -n : n;
+      }
+      return 1;
+    }
+    let neg = false;
+    let s = '';
+    let j = this.i;
+    if (this.src[j] === '⁻') {
+      neg = true;
+      j++;
+    }
+    while (SUPERSCRIPTS[this.src[j]] !== undefined) {
+      s += SUPERSCRIPTS[this.src[j]];
+      j++;
+    }
+    if (s === '') return 1;
+    this.advance(j - this.i);
+    const n = Number(s);
+    return neg ? -n : n;
+  }
+
+  string() {
+    const line = this.line;
+    const col = this.col;
+    this.advance(); // opening quote
+    const parts = []; // strings and token arrays (interpolations)
+    let buf = '';
+    for (;;) {
+      if (this.i >= this.src.length) {
+        const e = this.error('unterminated string (missing the closing ")', line, col, 1);
+        e.incomplete = true;
+        throw e;
+      }
+      const c = this.peek();
+      if (c === '"') {
+        this.advance();
+        break;
+      }
+      if (c === '\\') {
+        const escLine = this.line;
+        const escCol = this.col;
+        this.advance();
+        const e = this.peek();
+        this.advance();
+        switch (e) {
+          case 'n': buf += '\n'; break;
+          case 't': buf += '\t'; break;
+          case 'r': buf += '\r'; break;
+          case '0': buf += '\0'; break;
+          case '\\': buf += '\\'; break;
+          case '"': buf += '"'; break;
+          case '{': buf += '{'; break;
+          case '}': buf += '}'; break;
+          case 'u': {
+            if (this.peek() !== '{') throw this.error('expected \\u{XXXX}', escLine, escCol, 2);
+            this.advance();
+            let hex = '';
+            while (/[0-9a-fA-F]/.test(this.peek() ?? '')) {
+              hex += this.peek();
+              this.advance();
+            }
+            if (this.peek() !== '}' || hex === '' || hex.length > 6) throw this.error('bad \\u{...} escape', escLine, escCol, 2);
+            this.advance();
+            const cp = parseInt(hex, 16);
+            if (cp > 0x10ffff) throw this.error('bad \\u{...} escape: code point too large', escLine, escCol, 2);
+            buf += String.fromCodePoint(cp);
+            break;
+          }
+          default:
+            throw this.error(`unknown escape '\\${e ?? ''}' (to write a backslash use \\\\)`, escLine, escCol, 2);
+        }
+        continue;
+      }
+      if (c === '{') {
+        if (buf) parts.push(buf);
+        buf = '';
+        parts.push(this.interpolation());
+        continue;
+      }
+      if (c === '}') {
+        throw this.error("unmatched '}' in string (write \\} for a literal brace)", this.line, this.col, 1);
+      }
+      buf += c;
+      this.advance();
+    }
+    if (buf || parts.length === 0) parts.push(buf);
+    const tok = this.push('str', parts, line, col, this.col - col);
+    return tok;
+  }
+
+  /** Lex the tokens of `{ expr }` inside a string. Returns the token list. */
+  interpolation() {
+    const openLine = this.line;
+    const openCol = this.col;
+    this.advance(); // '{'
+    const saved = this.tokens;
+    const savedBrackets = this.brackets;
+    this.tokens = [];
+    this.brackets = ['(']; // newlines inside an interpolation don't matter
+    let depth = 0;
+    const unterminated = () => {
+      const e = this.error("unterminated '{' in string (missing '}', or write \\{ for a literal brace)", openLine, openCol, 1);
+      e.incomplete = true;
+      return e;
+    };
+    for (;;) {
+      this.skipSpaceAndComments();
+      if (this.i >= this.src.length) throw unterminated();
+      const c = this.peek();
+      if (c === '}' && depth === 0) {
+        this.advance();
+        break;
+      }
+      let t;
+      try {
+        t = this.next();
+      } catch (e) {
+        // `"a {b"` : the closing quote was taken as the start of a new string
+        if (e.incomplete) throw unterminated();
+        throw e;
+      }
+      if (t === null) continue;
+      if (t.type === '{') depth++;
+      else if (t.type === '}') depth--;
+      else if (t.type === 'eof') throw unterminated();
+    }
+    const toks = this.tokens.filter((t) => t.type !== 'newline');
+    if (toks.length === 0) throw this.error('empty {} in string (write \\{ for a literal brace)', openLine, openCol, 1);
+    toks.push(new Token('eof', null, this.line, this.col - 1, 1));
+    this.tokens = saved;
+    this.brackets = savedBrackets;
+    return toks;
+  }
+}
+
+function tokenize(source) {
+  return new Lexer(source).tokenize();
+}
+
+__mods['lexer.js'] = { KEYWORDS, Token, Lexer, tokenize };
+})();
+
+// ---- src/parser.js
+(function () {
+const { FathomError } = __mods['errors.js'];
+const { Lexer, KEYWORDS } = __mods['lexer.js'];
+// Fathom — parser. Produces a plain-object AST; every node has {type, line, col}.
+//
+// Precedence, lowest to highest:
+//   |>   ??   or   and   not   == != < <= > >=   .. ..=   to   + -   * / %   unary -   ^   postfix
+
+
+
+
+const COMPARE_OPS = new Set(['==', '!=', '<', '<=', '>', '>=']);
+const ASSIGN_OPS = new Set(['=', '+=', '-=', '*=', '/=']);
+
+class Parser {
+  constructor(tokens) {
+    this.toks = tokens;
+    this.p = 0;
+  }
+
+  // --- token helpers -------------------------------------------------------
+
+  get tok() {
+    return this.toks[this.p];
+  }
+
+  peekType(o = 0) {
+    const t = this.toks[this.p + o];
+    return t ? t.type : 'eof';
+  }
+
+  at(type) {
+    return this.toks[this.p].type === type;
+  }
+
+  advance() {
+    const t = this.toks[this.p];
+    if (t.type !== 'eof') this.p++;
+    return t;
+  }
+
+  accept(type) {
+    if (this.at(type)) return this.advance();
+    return null;
+  }
+
+  describe(t) {
+    switch (t.type) {
+      case 'eof': return 'end of input';
+      case 'newline': return 'end of line';
+      case 'num': return `number ${t.value}`;
+      case 'str': return 'string';
+      case 'ident': return `'${t.value}'`;
+      case 'unit': return 'unit';
+      default: return `'${t.type}'`;
+    }
+  }
+
+  error(msg, t = this.tok) {
+    const e = new FathomError(msg, { line: t.line, col: t.col, len: t.len || 1 }, 'syntax');
+    if (t.type === 'eof') e.incomplete = true; // REPL: keep reading lines
+    return e;
+  }
+
+  expect(type, what) {
+    if (this.at(type)) return this.advance();
+    throw this.error(`expected ${what ?? `'${type}'`} but found ${this.describe(this.tok)}`);
+  }
+
+  skipNewlines() {
+    while (this.at('newline')) this.p++;
+  }
+
+  /** Is `type` the next token once newlines are skipped? (does not consume) */
+  nextAfterNewlines(type) {
+    let q = this.p;
+    while (this.toks[q].type === 'newline') q++;
+    return this.toks[q].type === type;
+  }
+
+  node(type, t, props) {
+    return { type, line: t.line, col: t.col, len: t.len || 1, ...props };
+  }
+
+  // --- program & statements ----------------------------------------------
+
+  parseProgram() {
+    const start = this.tok;
+    const body = this.statements('eof');
+    this.expect('eof', 'end of input');
+    return this.node('Program', start, { body });
+  }
+
+  /** Statements until `end` (not consumed). */
+  statements(end) {
+    const out = [];
+    for (;;) {
+      while (this.at('newline') || this.at(';')) this.advance();
+      if (this.at(end) || this.at('eof')) break;
+      out.push(this.statement());
+      if (this.at('newline') || this.at(';')) continue;
+      if (this.at(end) || this.at('eof')) break;
+      throw this.error(`expected a new line or ';' after the statement, found ${this.describe(this.tok)}`);
+    }
+    return out;
+  }
+
+  block() {
+    const open = this.expect('{', "'{'");
+    const body = this.statements('}');
+    if (!this.at('}')) throw this.error(`expected '}' to close the block opened on line ${open.line}`);
+    this.advance();
+    return this.node('Block', open, { body });
+  }
+
+  statement() {
+    const t = this.tok;
+    switch (t.type) {
+      case 'let':
+      case 'var': {
+        this.advance();
+        const name = this.expect('ident', 'a variable name');
+        this.expect('=', "'=' (variables must be given a value)");
+        this.skipNewlines();
+        const init = this.expr();
+        return this.node('Let', t, { name: name.value, mutable: t.type === 'var', init, nameTok: name });
+      }
+      case 'fn':
+        if (this.peekType(1) === 'ident') {
+          this.advance();
+          const name = this.advance();
+          const params = this.params();
+          const body = this.fnBody();
+          return this.node('FnDecl', t, { name: name.value, params, body });
+        }
+        break;
+      case 'unit': {
+        this.advance();
+        const name = this.expect('ident', 'a unit name');
+        let value = null;
+        if (this.accept('=')) {
+          this.skipNewlines();
+          value = this.expr();
+        }
+        return this.node('UnitDecl', t, { name: name.value, value, nameTok: name });
+      }
+      case 'return': {
+        this.advance();
+        let value = null;
+        if (!this.at('newline') && !this.at(';') && !this.at('}') && !this.at('eof')) value = this.expr();
+        return this.node('Return', t, { value });
+      }
+      case 'break':
+        this.advance();
+        return this.node('Break', t, {});
+      case 'continue':
+        this.advance();
+        return this.node('Continue', t, {});
+      case 'while': {
+        this.advance();
+        const cond = this.expr();
+        const body = this.block();
+        return this.node('While', t, { cond, body });
+      }
+      case 'for': {
+        this.advance();
+        const a = this.expect('ident', 'a loop variable name');
+        let b = null;
+        if (this.accept(',')) b = this.expect('ident', 'a second loop variable name');
+        this.expect('in', "'in'");
+        const iter = this.expr();
+        const body = this.block();
+        return this.node('For', t, { names: b ? [a.value, b.value] : [a.value], iter, body });
+      }
+      case 'try': {
+        this.advance();
+        const body = this.block();
+        let name = null;
+        if (!this.nextAfterNewlines('catch')) throw this.error("expected 'catch' after the try block");
+        this.skipNewlines();
+        this.advance(); // catch
+        if (this.at('ident')) name = this.advance().value;
+        const handler = this.block();
+        return this.node('Try', t, { body, name, handler });
+      }
+      case 'else':
+        throw this.error("'else' without a matching 'if'");
+      case 'catch':
+        throw this.error("'catch' without a matching 'try'");
+    }
+
+    const expr = this.expr();
+    if (ASSIGN_OPS.has(this.tok.type)) {
+      const opTok = this.advance();
+      if (expr.type !== 'Ident' && expr.type !== 'Index' && expr.type !== 'Field') {
+        throw this.error("can only assign to a variable, an index like xs[0], or a field like m.name", opTok);
+      }
+      this.skipNewlines();
+      const value = this.expr();
+      return this.node('Assign', opTok, { op: opTok.type, target: expr, value });
+    }
+    return this.node('ExprStmt', t, { expr });
+  }
+
+  params() {
+    this.expect('(', "'(' to start the parameter list");
+    const params = [];
+    const seen = new Set();
+    let sawDefault = false;
+    while (!this.at(')')) {
+      const name = this.expect('ident', 'a parameter name');
+      if (seen.has(name.value)) throw this.error(`duplicate parameter '${name.value}'`, name);
+      seen.add(name.value);
+      let def = null;
+      if (this.accept('=')) {
+        def = this.expr();
+        sawDefault = true;
+      } else if (sawDefault) {
+        throw this.error(`parameter '${name.value}' needs a default value because an earlier one has one`, name);
+      }
+      params.push({ name: name.value, def, line: name.line, col: name.col });
+      if (!this.accept(',')) break;
+    }
+    this.expect(')', "')' to close the parameter list");
+    return params;
+  }
+
+  // --- expressions -------------------------------------------------------
+
+  expr() {
+    return this.pipe();
+  }
+
+  pipe() {
+    let left = this.coalesce();
+    while (this.at('|>') || (this.at('newline') && this.nextAfterNewlines('|>'))) {
+      this.skipNewlines();
+      const op = this.advance();
+      this.skipNewlines();
+      const right = this.postfix();
+      if (right.type === 'Call') {
+        left = this.node('Call', op, { callee: right.callee, args: [left, ...right.args] });
+      } else {
+        left = this.node('Call', op, { callee: right, args: [left] });
+      }
+    }
+    return left;
+  }
+
+  coalesce() {
+    let left = this.or();
+    while (this.at('??')) {
+      const op = this.advance();
+      this.skipNewlines();
+      left = this.node('Logical', op, { op: '??', left, right: this.or() });
+    }
+    return left;
+  }
+
+  or() {
+    let left = this.and();
+    while (this.at('or')) {
+      const op = this.advance();
+      this.skipNewlines();
+      left = this.node('Logical', op, { op: 'or', left, right: this.and() });
+    }
+    return left;
+  }
+
+  and() {
+    let left = this.not();
+    while (this.at('and')) {
+      const op = this.advance();
+      this.skipNewlines();
+      left = this.node('Logical', op, { op: 'and', left, right: this.not() });
+    }
+    return left;
+  }
+
+  not() {
+    if (this.at('not')) {
+      const op = this.advance();
+      return this.node('Not', op, { operand: this.not() });
+    }
+    return this.comparison();
+  }
+
+  comparison() {
+    const left = this.range();
+    if (COMPARE_OPS.has(this.tok.type)) {
+      const op = this.advance();
+      this.skipNewlines();
+      const right = this.range();
+      if (COMPARE_OPS.has(this.tok.type)) {
+        throw this.error("comparisons can't be chained; write  a < b and b < c", this.tok);
+      }
+      return this.node('Compare', op, { op: op.type, left, right });
+    }
+    return left;
+  }
+
+  range() {
+    const left = this.conversion();
+    if (this.at('..') || this.at('..=')) {
+      const op = this.advance();
+      const right = this.conversion();
+      return this.node('Range', op, { start: left, end: right, inclusive: op.type === '..=' });
+    }
+    return left;
+  }
+
+  conversion() {
+    let left = this.additive();
+    while (this.at('to')) {
+      const op = this.advance();
+      const unit = this.expect('unit', 'a unit');
+      left = this.node('Convert', op, { expr: left, atoms: unit.value, unitTok: unit });
+    }
+    return left;
+  }
+
+  additive() {
+    let left = this.multiplicative();
+    while (this.at('+') || this.at('-')) {
+      const op = this.advance();
+      this.skipNewlines();
+      left = this.node('Binary', op, { op: op.type, left, right: this.multiplicative() });
+    }
+    return left;
+  }
+
+  multiplicative() {
+    let left = this.unary();
+    while (this.at('*') || this.at('/') || this.at('%')) {
+      const op = this.advance();
+      this.skipNewlines();
+      left = this.node('Binary', op, { op: op.type, left, right: this.unary() });
+    }
+    return left;
+  }
+
+  unary() {
+    if (this.at('-')) {
+      const op = this.advance();
+      const operand = this.unary();
+      // fold negative literals so `-5 m` is a constant
+      if (operand.type === 'Num') return { ...operand, value: -operand.value, line: op.line, col: op.col };
+      if (operand.type === 'QtyLit') return { ...operand, value: -operand.value, line: op.line, col: op.col };
+      return this.node('Neg', op, { operand });
+    }
+    if (this.at('+')) {
+      throw this.error("unary '+' is not supported; just write the number");
+    }
+    return this.power();
+  }
+
+  power() {
+    const base = this.postfix();
+    if (this.at('^')) {
+      const op = this.advance();
+      this.skipNewlines();
+      const exp = this.unary(); // right associative: 2^3^2 = 2^(3^2); allows 2^-1
+      return this.node('Binary', op, { op: '^', left: base, right: exp });
+    }
+    return base;
+  }
+
+  postfix() {
+    let e = this.primary();
+    for (;;) {
+      if (this.at('(')) {
+        const open = this.advance();
+        const args = [];
+        while (!this.at(')')) {
+          args.push(this.expr());
+          if (!this.accept(',')) break;
+        }
+        if (!this.at(')')) throw this.error(`expected ',' or ')' in the argument list, found ${this.describe(this.tok)}`);
+        this.advance();
+        e = this.node('Call', open, { callee: e, args });
+      } else if (this.at('[')) {
+        const open = this.advance();
+        const index = this.expr();
+        this.expect(']', "']'");
+        e = this.node('Index', open, { obj: e, index });
+      } else if (this.at('.')) {
+        const dot = this.advance();
+        const name = this.expect('ident', 'a field name after "."');
+        e = this.node('Field', dot, { obj: e, name: name.value });
+      } else {
+        return e;
+      }
+    }
+  }
+
+  primary() {
+    const t = this.tok;
+    switch (t.type) {
+      case 'num':
+        this.advance();
+        if (t.unit) return this.node('QtyLit', t, { value: t.value, atoms: t.unit });
+        return this.node('Num', t, { value: t.value });
+      case 'str':
+        this.advance();
+        return this.template(t);
+      case 'true':
+      case 'false':
+        this.advance();
+        return this.node('Bool', t, { value: t.type === 'true' });
+      case 'nil':
+        this.advance();
+        return this.node('Nil', t, {});
+      case 'ident':
+        this.advance();
+        return this.node('Ident', t, { name: t.value });
+      case '(': {
+        this.advance();
+        const e = this.expr();
+        this.expect(')', "')'");
+        return e;
+      }
+      case '[':
+        return this.list();
+      case '{':
+        return this.map();
+      case 'if':
+        return this.ifExpr();
+      case 'fn': {
+        this.advance();
+        const params = this.params();
+        const body = this.fnBody();
+        return this.node('Fn', t, { name: null, params, body });
+      }
+      case 'unit':
+        throw this.error('units come right after a number, e.g. 5 km (unit declarations must start a line)');
+      case 'to':
+        throw this.error("'to' converts a value: write  x to km");
+      case 'eof':
+        throw this.error('unexpected end of input');
+      case 'newline':
+        throw this.error('expected an expression but the line ended');
+      default:
+        throw this.error(`expected an expression but found ${this.describe(t)}`);
+    }
+  }
+
+  /** A function body: a block, or a single expression (fn(x) x * 2). */
+  fnBody() {
+    if (this.at('{') && !this.looksLikeMap()) return this.block();
+    if (this.at('newline') || this.at('eof')) throw this.error("expected '{' or an expression for the function body");
+    const e = this.expr();
+    return this.node('Block', e, { body: [this.node('ExprStmt', e, { expr: e })] });
+  }
+
+  /**
+   * At '{': is this a map literal rather than a block? Blocks never start with
+   * `name:` (Fathom has no labels), so `fn(p) {x: p}` can return a map.
+   */
+  looksLikeMap() {
+    let q = this.p + 1;
+    while (this.toks[q].type === 'newline') q++;
+    const t = this.toks[q];
+    if (t.type === 'ident' || t.type === 'str' || (t.type === 'num' && !t.unit) || KEYWORDS.has(t.type)) {
+      return this.toks[q + 1].type === ':';
+    }
+    if (t.type === '[') {
+      let depth = 0;
+      for (; q < this.toks.length; q++) {
+        const k = this.toks[q].type;
+        if (k === '[') depth++;
+        else if (k === ']' && --depth === 0) return this.toks[q + 1].type === ':';
+        else if (k === 'eof') return false;
+      }
+    }
+    return false;
+  }
+
+  template(t) {
+    const parts = t.value;
+    if (parts.length === 1 && typeof parts[0] === 'string') return this.node('Str', t, { value: parts[0] });
+    const out = [];
+    for (const part of parts) {
+      if (typeof part === 'string') out.push(part);
+      else {
+        const sub = new Parser(part);
+        const e = sub.expr();
+        if (!sub.at('eof')) throw sub.error(`unexpected ${sub.describe(sub.tok)} in string interpolation`);
+        out.push(e);
+      }
+    }
+    return this.node('Template', t, { parts: out });
+  }
+
+  list() {
+    const open = this.advance();
+    const items = [];
+    this.skipNewlines();
+    while (!this.at(']')) {
+      items.push(this.expr());
+      this.skipNewlines();
+      if (!this.accept(',')) break;
+      this.skipNewlines();
+    }
+    if (!this.at(']')) throw this.error(`expected ',' or ']' in the list, found ${this.describe(this.tok)}`);
+    this.advance();
+    return this.node('List', open, { items });
+  }
+
+  map() {
+    const open = this.advance();
+    const entries = [];
+    this.skipNewlines();
+    while (!this.at('}')) {
+      const kt = this.tok;
+      let key;
+      if (kt.type === 'ident' || KEYWORDS.has(kt.type)) {
+        this.advance();
+        key = this.node('Str', kt, { value: kt.value });
+      } else if (kt.type === 'str' || (kt.type === 'num' && !kt.unit)) {
+        key = this.primary();
+      } else if (kt.type === '[') {
+        this.advance();
+        key = this.expr();
+        this.expect(']', "']' after the computed key");
+      } else {
+        throw this.error(`expected a map key (a name, string, number or [expression]) but found ${this.describe(kt)}`);
+      }
+      this.expect(':', "':' after the map key");
+      this.skipNewlines();
+      const value = this.expr();
+      entries.push({ key, value });
+      this.skipNewlines();
+      if (!this.accept(',')) break;
+      this.skipNewlines();
+    }
+    if (!this.at('}')) throw this.error(`expected ',' or '}' in the map, found ${this.describe(this.tok)}`);
+    this.advance();
+    return this.node('Map', open, { entries });
+  }
+
+  ifExpr() {
+    const t = this.advance();
+    const cond = this.expr();
+    if (!this.at('{')) throw this.error(`expected '{' after the if condition, found ${this.describe(this.tok)}`);
+    const then = this.block();
+    let otherwise = null;
+    if (this.at('else') || (this.at('newline') && this.nextAfterNewlines('else'))) {
+      this.skipNewlines();
+      this.advance(); // else
+      if (this.at('if')) {
+        const inner = this.ifExpr();
+        otherwise = this.node('Block', inner, { body: [this.node('ExprStmt', inner, { expr: inner })] });
+      } else {
+        otherwise = this.block();
+      }
+    }
+    return this.node('If', t, { cond, then, otherwise });
+  }
+}
+
+function parse(source) {
+  const tokens = new Lexer(source).tokenize();
+  return new Parser(tokens).parseProgram();
+}
+
+__mods['parser.js'] = { Parser, parse };
+})();
+
+// ---- src/index.js
+(function () {
+const { FathomError, formatError } = __mods['errors.js'];
+const { parse } = __mods['parser.js'];
+const { Compiler, resetRuntime, asFathomError, callValue } = __mods['compiler.js'];
+const { UnitRegistry } = __mods['units.js'];
+const { makeBuiltins } = __mods['builtins.js'];
+const { display } = __mods['values.js'];
+// Fathom — public API.
+//
+//   import { Interpreter } from './src/index.js';
+//   const fathom = new Interpreter({ out: (text) => process.stdout.write(text) });
+//   fathom.run('print(5 km to mi)');
+
+
+
+
+
+
+
+
+const VERSION = '1.0.0';
+
+class Interpreter {
+  /**
+   * @param {object} [options]
+   * @param {(text: string) => void} [options.out]  where print() writes
+   * @param {number} [options.maxDepth]  maximum call depth (default 5000)
+   * @param {number} [options.maxSteps]  optional budget of loop iterations + calls
+   */
+  constructor(options = {}) {
+    this.options = options;
+    this.out = options.out ?? ((text) => process.stdout.write(text));
+    this.units = new UnitRegistry();
+    this.globals = makeBuiltins({ out: (text) => this.out(text) });
+    this.globals.set('args', (options.args ?? []).map(String)); // command-line arguments
+    this.compiler = new Compiler(this.units, this.globals);
+    this.env = [null]; // top-level environment; grows as the REPL defines names
+  }
+
+  /**
+   * Run a program (or one REPL entry). Returns the value of the last expression.
+   * Throws FathomError on syntax, compile or runtime errors.
+   */
+  run(source, { repl = false } = {}) {
+    const scope = this.compiler.topScope;
+    const before = new Map(scope.vars);
+    try {
+      const ast = parse(source);
+      const code = this.compiler.compileProgram(ast);
+      resetRuntime(this.options);
+      return code(this.env);
+    } catch (e) {
+      if (repl) this.rollback(before);
+      const fe = asFathomError(e);
+      if (fe !== null) throw fe;
+      throw e;
+    } finally {
+      resetRuntime(this.options);
+    }
+  }
+
+  /** Parse and compile without running (reports syntax errors, unknown units/variables). */
+  check(source) {
+    const ast = parse(source);
+    this.compiler.compileProgram(ast);
+  }
+
+  /** After a failed REPL entry, forget names it declared but never initialized. */
+  rollback(before) {
+    const scope = this.compiler.topScope;
+    for (const [name, v] of [...scope.vars]) {
+      if (before.get(name) === v) continue;
+      if (this.env[v.index] !== undefined) continue; // it did get a value: keep it
+      if (before.has(name)) scope.vars.set(name, before.get(name));
+      else scope.vars.delete(name);
+    }
+  }
+
+  /** Call a Fathom function value from JavaScript. */
+  call(fn, ...args) {
+    return callValue(fn, args, null);
+  }
+}
+
+/**
+ * Convenience: run source and collect output. Never throws for Fathom errors.
+ * @returns {{output: string, error: string|null, value: any}}
+ */
+function runSource(source, { filename = '<input>', ...options } = {}) {
+  let output = '';
+  const interp = new Interpreter({ ...options, out: (t) => { output += t; } });
+  try {
+    const value = interp.run(source);
+    return { output, error: null, value };
+  } catch (e) {
+    return { output, error: formatError(e, source, filename), value: null, exception: e };
+  }
+}
+
+
+
+__mods['index.js'] = { FathomError, formatError, display, parse, VERSION, Interpreter, runSource };
+})();
+
+// ---- playground worker
+const { Interpreter, formatError } = __mods['index.js'];
+self.onmessage = (event) => {
+  const { source } = event.data;
+  let buf = '';
+  let total = 0;
+  let last = Date.now();
+  const LIMIT = 2000000;
+  const flush = () => {
+    if (buf) self.postMessage({ type: 'out', text: buf });
+    buf = '';
+    last = Date.now();
+  };
+  const out = (text) => {
+    total += text.length;
+    if (total > LIMIT) {
+      flush();
+      const e = new Error('output limit reached (2 MB); stopping');
+      e.outputLimit = true;
+      throw e;
+    }
+    buf += text;
+    if (buf.length > 16384 || Date.now() - last > 40) flush();
+  };
+  const interp = new Interpreter({ out, maxDepth: 20000 });
+  const t0 = performance.now();
+  try {
+    interp.run(source);
+    flush();
+    self.postMessage({ type: 'done', ok: true, ms: performance.now() - t0 });
+  } catch (e) {
+    flush();
+    const text = e && e.outputLimit ? e.message : formatError(e, source, 'playground');
+    const line = e && e.pos ? e.pos.line : 0;
+    self.postMessage({ type: 'done', ok: false, error: text, line, ms: performance.now() - t0 });
+  }
+};
+</script>
+<script>
+(() => {
+  'use strict';
+  const EXAMPLES = [{"name":"hello","source":"# hello.fathom — a five-minute tour of Fathom.\n# Run it with:  fathom examples/hello.fathom\n\nprint(\"Hello from Fathom!\")\n\n# Numbers can carry units. Write the unit right after the number.\nlet walk = 3 km + 450 m\nprint(\"I walked {walk}.\")                    # 3.45 km\n\n# Units combine and convert automatically.\nlet time = 40 min\nlet pace = walk / time\nprint(\"That's {pace}, or {pace to km/h}.\")\n\n# Mixing up dimensions is caught instead of silently giving nonsense:\ntry {\n  let nonsense = walk + time\n} catch err {\n  print(\"Oops: {err}\")\n}\n\n# Everything else is a small, friendly scripting language.\nfn describe(n) {\n  if n % 15 == 0 { \"FizzBuzz\" }\n  else if n % 3 == 0 { \"Fizz\" }\n  else if n % 5 == 0 { \"Buzz\" }\n  else { str(n) }\n}\nprint(1..=15 |> map(describe) |> join(\" \"))\n\n# Lists, maps and pipes\nlet planets = [\n  {name: \"Mercury\", radius: 2439.7 km},\n  {name: \"Earth\",   radius: 6371 km},\n  {name: \"Jupiter\", radius: 69911 km},\n]\nfor p in planets {\n  let circumference = 2 * pi * p.radius\n  print(\"{p.name}: {round(circumference to mi)} around\")\n}\n\nlet biggest = planets |> sort(fn(p) p.radius) |> reverse\nprint(\"Largest: {biggest[0].name}\")\n"},{"name":"physics","source":"# physics.fathom — classic mechanics, with the units checked for you.\n\nlet g = 9.81 m/s^2\n\n# How long does it take to fall from a height, and how fast do you land?\nfn fall(height) {\n  let t = sqrt(2 * height / g)\n  let v = g * t\n  {time: t, speed: v}\n}\n\nfor h in [1 m, 10 m, 100 m, 828 m] {\n  let f = fall(h)\n  print(\"Drop from {h}: {round(f.time, 2)}, landing at {round(f.speed to km/h)}\")\n}\n\n# Projectile range on flat ground: R = v^2 sin(2θ) / g\nfn projectile_range(speed, angle) {\n  speed ^ 2 * sin(2 * angle) / g\n}\nlet v0 = 25 m/s\nvar best = nil\nfor a in 15..=75 {\n  let angle = a * 1 deg\n  let r = projectile_range(v0, angle)\n  if best == nil or r > best.range { best = {angle: a, range: r} }\n}\nprint(\"Best launch angle: {best.angle}°, range {round(best.range, 1)}\")\n\n# Kinetic energy of a car, and the same energy as electricity\nlet car = 1500 kg\nlet speed = 100 km/h\nlet energy = 0.5 * car * speed ^ 2\nprint(\"Kinetic energy at {speed}: {round(energy to kJ)}\")\nprint(\"  ...which is {round(energy to Wh, 1)} of electricity\")\nprint(\"  ...or enough to lift the car {round(energy / (car * g) to m, 1)} straight up\")\n\n# Orbital speed and period of the International Space Station\nlet G = 6.674e-11 N*m^2/kg^2\nlet earth_mass = 5.972e24 kg\nlet earth_radius = 6371 km\nlet altitude = 420 km\nlet r = earth_radius + altitude\nlet orbital_speed = sqrt(G * earth_mass / r) to km/s\nlet period = 2 * pi * r / orbital_speed to min\nprint(\"ISS: {round(orbital_speed, 2)}, one orbit every {round(period)}\")\n\n# Pressure under water: P = ρ g h\nlet water = 1000 kg/m^3\nfn pressure_at(depth) water * g * depth + 1 atm\nprint(\"At 10 m depth: {round(pressure_at(10 m) to atm, 2)}\")\nprint(\"And one fathom is {1 fathom to m}.\")\n"},{"name":"downloads","source":"# downloads.fathom — bits, bytes and bandwidth without the usual confusion.\n# Network speeds are in bits per second (Mbps); file sizes are in bytes (MB, GB).\n# Fathom knows the difference, so the factor of 8 can't be forgotten.\n\nlet connections = {\n  \"3G phone\": 2 Mbps,\n  \"home DSL\": 25 Mbps,\n  \"fibre\": 1 Gbps,\n}\n\nlet files = [\n  {name: \"song.mp3\", size: 8 MB},\n  {name: \"photo-library.zip\", size: 12 GB},\n  {name: \"4K movie\", size: 60 GB},\n]\n\nfn human_time(t) {\n  if t \u003c 1 min { round(t to s, 1) }\n  else if t \u003c 1 h { round(t to min, 1) }\n  else if t \u003c 2 day { round(t to h, 1) }\n  else { round(t to day, 1) }\n}\n\nfor name, speed in connections {\n  print(\"{name} ({speed}):\")\n  for f in files {\n    let t = f.size / speed\n    print(\"  {f.name}: {human_time(t)}\")\n  }\n}\n\n# Streaming budget: how much data does an hour of video use?\nlet bitrate = 5 Mbps\nprint(\"\")\nprint(\"An hour of video at {bitrate} uses {bitrate * 1 h to GB}.\")\n\n# Binary vs decimal: why your 2 TB disk shows up as \"1.82 TB\"\nlet disk = 2 TB\nprint(\"A {disk} disk holds {round(disk to TiB, 2)}.\")\n\n# Backups: how long to upload 500 GB at 20 Mbps, if we only upload overnight?\nlet backup = 500 GB\nlet upload = 20 Mbps\nlet nightly = 8 h\nlet nights = ceil(magnitude(backup / (upload * nightly)))\nprint(\"Uploading {backup} at {upload}, 8 hours a night, takes {nights} nights.\")\n"},{"name":"road_trip","source":"# road_trip.fathom — plan a drive with your own units (money!).\n\n# Money isn't a physical unit, so declare it. `unit usd` creates a brand new\n# kind of thing; `unit eur = 1.08 usd` defines one unit in terms of another.\nunit usd\nunit eur = 1.08 usd\nunit gbp = 1.27 usd\n\nlet legs = [\n  {from: \"Lisbon\",  to: \"Madrid\",    distance: 625 km, speed: 105 km/h},\n  {from: \"Madrid\",  to: \"Barcelona\", distance: 621 km, speed: 110 km/h},\n  {from: \"Barcelona\", to: \"Lyon\",    distance: 643 km, speed: 100 km/h},\n]\n\nlet consumption = 6.5 L / (100 km)   # the car's fuel use\nlet fuel_price = 1.79 eur/L\n\nvar total_distance = 0 km\nvar total_time = 0 h\nvar total_cost = 0 usd\n\nfor leg in legs {\n  let time = leg.distance / leg.speed\n  let fuel = leg.distance * consumption\n  let cost = fuel * fuel_price\n  total_distance += leg.distance\n  total_time += time\n  total_cost += cost\n  print(\"{leg.from} → {leg.to}: {leg.distance} in {round(time to h, 1)}, {round(fuel to L, 1)} of fuel, {fixed(cost to eur, 2)}\")\n}\n\nprint(\"\")\nprint(\"Total: {total_distance} ({round(total_distance to mi)})\")\nprint(\"Driving time: {round(total_time, 1)}\")\nprint(\"Fuel cost: {fixed(total_cost, 2)} = {fixed(total_cost to eur, 2)} = {fixed(total_cost to gbp, 2)}\")\n\n# Fuel economy the American way\nlet mpg = 1 / consumption to mi/gal\nprint(\"The car does {round(mpg, 1)}\")\n\n# How many breaks? One every 2 hours of driving.\nlet breaks = floor(magnitude(total_time / (2 h)))\nprint(\"Plan for {breaks} breaks.\")\n"},{"name":"solar","source":"# solar.fathom — is a rooftop solar system worth it?\n\nunit usd\n\nlet panels = 16\nlet panel_power = 400 W            # peak power per panel\nlet sun_hours = 4.5 h/day          # average full-sun hours per day\nlet efficiency = 85 percent        # inverter + wiring losses\nlet price = 0.17 usd/kWh           # what the utility charges\nlet install_cost = 14500 usd\n\nlet system = panels * panel_power to kW\nlet daily = system * sun_hours * efficiency to kWh/day\nlet yearly = daily * 1 year to kWh\nlet savings = yearly * price\n\nprint(\"System size: {system}\")\nprint(\"Energy per day: {round(daily, 1)}\")\nprint(\"Energy per year: {round(yearly)}\")\nprint(\"Savings per year: {fixed(savings, 2)}\")\nprint(\"Payback time: {round(install_cost / savings * 1 year to years, 1)}\")\n\n# What does a day of that energy look like?\nlet kettle = 2 kW * 3 min to kWh   # boiling a kettle\nlet ev_efficiency = 17 kWh / (100 km)\nprint(\"\")\nprint(\"One day of solar energy could:\")\nprint(\"  boil a kettle {floor(magnitude(daily * 1 day / kettle))} times\")\nprint(\"  drive an electric car {round(daily * 1 day / ev_efficiency to km)}\")\n\n# Monthly production with seasonal variation (simple cosine model)\nprint(\"\")\nlet months = [\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"]\nfor i, m in months {\n  let season = 1 + 0.35 * cos((i - 5.5) / 12 * 1 turn)\n  let produced = daily * season * 30 day to kWh\n  let bar = \"█\" * round(magnitude(produced) / 25)\n  print(\"{m} {bar} {round(produced)}\")\n}\n"},{"name":"recipe","source":"# recipe.fathom — scale a recipe and convert between kitchen units.\n\nlet pancakes = {\n  serves: 4,\n  ingredients: [\n    {item: \"flour\", amount: 1.5 cup},\n    {item: \"milk\", amount: 1.25 cup},\n    {item: \"sugar\", amount: 2 tbsp},\n    {item: \"baking powder\", amount: 3.5 tsp},\n    {item: \"butter\", amount: 3 tbsp},\n    {item: \"salt\", amount: 0.25 tsp},\n  ],\n}\n\n# Show each amount in the most natural kitchen unit\nfn kitchen(volume) {\n  if volume >= 0.25 cup { \"{round(volume to cup, 2)}\" }\n  else if volume >= 1 tbsp { \"{round(volume to tbsp, 1)}\" }\n  else { \"{round(volume to tsp, 2)}\" }\n}\n\nfn scale(recipe, people) {\n  let factor = people / recipe.serves\n  map(recipe.ingredients, fn(i) {item: i.item, amount: i.amount * factor})\n}\n\nfor people in [2, 10] {\n  print(\"Pancakes for {people}:\")\n  for i in scale(pancakes, people) {\n    print(\"  {kitchen(i.amount)} {i.item}  ({round(i.amount to mL)})\")\n  }\n}\n\n# Oven temperatures: offset scales are functions, not units\nlet oven = fahrenheit(350)\nprint(\"\")\nprint(\"Bake at 350°F = {round(to_celsius(oven))}°C = {round(oven)}\")\n"},{"name":"algorithms","source":"# algorithms.fathom — Fathom is a general-purpose language too.\n\n# Sieve of Eratosthenes\nfn primes_up_to(n) {\n  var is_prime = [true] * (n + 1)\n  is_prime[0] = false\n  is_prime[1] = false\n  var p = 2\n  while p * p \u003c= n {\n    if is_prime[p] {\n      var k = p * p\n      while k \u003c= n {\n        is_prime[k] = false\n        k += p\n      }\n    }\n    p += 1\n  }\n  filter(0..=n, fn(i) is_prime[i])\n}\nprint(\"Primes below 50:\", primes_up_to(50))\n\n# Quicksort (functional style)\nfn quicksort(xs) {\n  if len(xs) \u003c= 1 { return xs }\n  let pivot = xs[0]\n  let rest = slice(xs, 1)\n  quicksort(filter(rest, fn(x) x \u003c pivot)) + [pivot] + quicksort(filter(rest, fn(x) x >= pivot))\n}\nprint(\"Sorted:\", quicksort([38, 27, 43, 3, 9, 82, 10]))\n\n# Quicksort works on quantities too — units are compared correctly\nprint(\"Sorted lengths:\", quicksort([1 mi, 1 km, 800 m, 3000 ft]))\n\n# Binary search\nfn binary_search(xs, target) {\n  var lo = 0\n  var hi = len(xs) - 1\n  while lo \u003c= hi {\n    let mid = floor((lo + hi) / 2)\n    if xs[mid] == target { return mid }\n    if xs[mid] \u003c target { lo = mid + 1 } else { hi = mid - 1 }\n  }\n  nil\n}\nlet sorted = primes_up_to(100)\nprint(\"Index of 61:\", binary_search(sorted, 61), \"| index of 60:\", binary_search(sorted, 60))\n\n# Memoized Fibonacci with a map\nvar memo = {}\nfn fib(n) {\n  if n \u003c 2 { return n }\n  if has(memo, n) { return memo[n] }\n  let v = fib(n - 1) + fib(n - 2)\n  memo[n] = v\n  v\n}\nprint(\"fib(70) =\", fib(70))\n\n# Word frequencies\nlet text = \"the quick brown fox jumps over the lazy dog the fox\"\nvar freq = {}\nfor w in split(text) { freq[w] = get(freq, w, 0) + 1 }\nlet top = keys(freq) |> sort(fn(w) -freq[w]) |> slice(0, 3)\nprint(\"Most common:\", map(top, fn(w) \"{w} ×{freq[w]}\") |> join(\", \"))\n\n# Greatest common divisor (Euclid) and a closure-based counter\nfn gcd(a, b) if b == 0 { a } else { gcd(b, a % b) }\nprint(\"gcd(1071, 462) =\", gcd(1071, 462))\n\nfn make_counter() {\n  var n = 0\n  fn() { n += 1; n }\n}\nlet next_id = make_counter()\nprint(\"ids:\", [next_id(), next_id(), next_id()])\n"}];
+  const BUILTINS = new Set(["print","assert","error","type","str","num","int","len","push","pop","insert","remove","keys","values","has","get","contains","index_of","slice","reverse","list","range","zip","sort","join","split","map","filter","reduce","any","all","sum","min","max","abs","floor","ceil","round","fixed","sqrt","sin","cos","tan","asin","acos","atan","exp","log10","log","atan2","magnitude","unit_of","dim","random","random_int","clock","celsius","fahrenheit","to_celsius","to_fahrenheit","upper","lower","trim","replace","starts_with","ends_with","pi","tau","inf"]);
+  const KEYWORDS = new Set(['let', 'var', 'fn', 'return', 'if', 'else', 'while', 'for', 'in', 'break', 'continue', 'true', 'false', 'nil', 'and', 'or', 'not', 'to', 'unit', 'try', 'catch']);
+  const STORE_KEY = 'fathom-playground-v1';
+
+  const $ = (id) => document.getElementById(id);
+  const src = $('source'), hl = $('highlight'), gutter = $('gutter'), out = $('output');
+  const runBtn = $('run'), stopBtn = $('stop'), status = $('status'), select = $('example');
+  const errband = $('errband');
+
+  // --- syntax highlighting -------------------------------------------------
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const ATOM = '(?:[A-Za-z_\\u00b5\\u03bc\\u03a9][A-Za-z0-9_\\u00b5\\u03bc\\u03a9]*(?:\\^-?\\d+|[\\u00b2\\u00b3\\u00b9\\u2070-\\u2079\\u207b]+)?)';
+  const UNIT_RE = new RegExp(`^(?:${ATOM}|\\(${ATOM}(?:[*/\\u00b7]${ATOM})*\\))(?:[*/\\u00b7](?:${ATOM}|\\(${ATOM}(?:[*/\\u00b7]${ATOM})*\\)))*`);
+  const NUM_RE = /^(?:\d[\d_]*(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?/;
+  const ID_RE = /^[A-Za-z_À-￿][A-Za-z0-9_À-￿]*/;
+
+  function unitAt(text, i) {
+    const m = UNIT_RE.exec(text.slice(i, i + 80));
+    if (!m) return 0;
+    const word = /^[A-Za-z_]\w*/.exec(m[0]);
+    if (word && KEYWORDS.has(word[0]) && word[0].length === m[0].length) return 0;
+    return m[0].length;
+  }
+
+  function highlight(text) {
+    let html = '';
+    let i = 0;
+    const n = text.length;
+    let prevWord = '';
+    while (i < n) {
+      const ch = text[i];
+      if (ch === '#') {
+        let j = text.indexOf('\n', i);
+        if (j < 0) j = n;
+        html += `<span class="c">${esc(text.slice(i, j))}</span>`;
+        i = j;
+        continue;
+      }
+      if (ch === '"') {
+        let j = i + 1;
+        let piece = '"';
+        let s = '<span class="s">';
+        while (j < n && text[j] !== '"') {
+          if (text[j] === '\\' && j + 1 < n) { piece += text[j] + text[j + 1]; j += 2; continue; }
+          if (text[j] === '{') {
+            let depth = 1, k = j + 1;
+            while (k < n && depth > 0) { if (text[k] === '{') depth++; else if (text[k] === '}') depth--; if (depth > 0) k++; }
+            s += esc(piece) + `<span class="i">{</span>${highlight(text.slice(j + 1, k))}<span class="i">}</span>`;
+            piece = '';
+            j = k + 1;
+            continue;
+          }
+          piece += text[j];
+          j++;
+        }
+        if (j < n) { piece += '"'; j++; }
+        html += s + esc(piece) + '</span>';
+        i = j;
+        prevWord = '';
+        continue;
+      }
+      const num = NUM_RE.exec(text.slice(i, i + 40));
+      if (num && !(ID_RE.test(text[i - 1] || ''))) {
+        html += `<span class="n">${esc(num[0])}</span>`;
+        i += num[0].length;
+        let sp = 0;
+        while (text[i + sp] === ' ' || text[i + sp] === '\t') sp++;
+        const ulen = unitAt(text, i + sp);
+        if (ulen) {
+          html += text.slice(i, i + sp) + `<span class="u">${esc(text.slice(i + sp, i + sp + ulen))}</span>`;
+          i += sp + ulen;
+        }
+        prevWord = '';
+        continue;
+      }
+      const id = ID_RE.exec(text.slice(i, i + 64));
+      if (id) {
+        const w = id[0];
+        let cls = '';
+        if (KEYWORDS.has(w) && text[i - 1] !== '.' && !(w === 'to' && /^\s*:/.test(text.slice(i + 2, i + 6)))) cls = 'k';
+        else if (BUILTINS.has(w) || /^\s*\(/.test(text.slice(i + w.length, i + w.length + 3))) cls = 'f';
+        html += cls ? `<span class="${cls}">${esc(w)}</span>` : esc(w);
+        i += w.length;
+        if (cls === 'k' && w === 'to') {
+          let sp = 0;
+          while (text[i + sp] === ' ') sp++;
+          const ulen = unitAt(text, i + sp);
+          if (ulen) {
+            html += text.slice(i, i + sp) + `<span class="u">${esc(text.slice(i + sp, i + sp + ulen))}</span>`;
+            i += sp + ulen;
+          }
+        }
+        prevWord = w;
+        continue;
+      }
+      if ('+-*/%^=<>!?|.:'.includes(ch)) {
+        html += `<span class="o">${esc(ch)}</span>`;
+        i++;
+        continue;
+      }
+      html += esc(ch);
+      i++;
+    }
+    void prevWord;
+    return html;
+  }
+
+  // --- editor -------------------------------------------------------------
+  let errorLine = 0;
+
+  function lineCount(text) {
+    let c = 1;
+    for (let k = 0; k < text.length; k++) if (text.charCodeAt(k) === 10) c++;
+    return c;
+  }
+
+  function renderGutter() {
+    const lines = lineCount(src.value);
+    let g = '';
+    for (let k = 1; k <= lines; k++) {
+      const cls = [k % 6 === 0 ? 'fathom' : '', k === errorLine ? 'err' : ''].filter(Boolean).join(' ');
+      g += `<div${cls ? ` class="${cls}"` : ''}>${k}</div>`;
+    }
+    gutter.innerHTML = g;
+  }
+
+  function render() {
+    hl.innerHTML = highlight(src.value) + '\n';
+    renderGutter();
+    syncScroll();
+  }
+
+  function syncScroll() {
+    hl.scrollTop = src.scrollTop;
+    hl.scrollLeft = src.scrollLeft;
+    gutter.scrollTop = src.scrollTop;
+    if (errorLine) {
+      const lh = parseFloat(getComputedStyle(src).lineHeight) || 22;
+      const padTop = parseFloat(getComputedStyle(src).paddingTop) || 12;
+      errband.style.top = `${padTop + (errorLine - 1) * lh - src.scrollTop}px`;
+    }
+  }
+
+  function setErrorLine(line) {
+    errorLine = line;
+    errband.hidden = !line;
+    renderGutter();
+    syncScroll();
+  }
+
+  let escPressed = false;
+  src.addEventListener('input', () => {
+    if (errorLine) setErrorLine(0);
+    render();
+    saveDraft();
+  });
+  src.addEventListener('scroll', syncScroll);
+  src.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      run();
+      return;
+    }
+    if (e.key === 'Escape') { escPressed = true; return; }
+    if (e.key === 'Tab' && !escPressed && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      const { selectionStart: a, selectionEnd: b, value } = src;
+      if (e.shiftKey) {
+        const lineStart = value.lastIndexOf('\n', a - 1) + 1;
+        const m = /^ {1,2}/.exec(value.slice(lineStart));
+        if (m) {
+          src.setRangeText('', lineStart, lineStart + m[0].length, 'preserve');
+          src.selectionStart = src.selectionEnd = Math.max(lineStart, a - m[0].length);
+        }
+      } else {
+        src.setRangeText('  ', a, b, 'end');
+      }
+      src.dispatchEvent(new Event('input'));
+      return;
+    }
+    escPressed = false;
+    if (e.key === 'Enter' && !e.shiftKey) {
+      // keep the indentation of the current line, one level deeper after '{'
+      const { selectionStart: a, selectionEnd: b, value } = src;
+      const lineStart = value.lastIndexOf('\n', a - 1) + 1;
+      const indent = /^[ \t]*/.exec(value.slice(lineStart, a))[0];
+      const before = value.slice(lineStart, a).trimEnd();
+      const extra = before.endsWith('{') || before.endsWith('[') || before.endsWith('(') ? '  ' : '';
+      e.preventDefault();
+      src.setRangeText('\n' + indent + extra, a, b, 'end');
+      src.dispatchEvent(new Event('input'));
+    }
+  });
+
+  // --- examples & drafts --------------------------------------------------
+  for (const ex of EXAMPLES) {
+    const o = document.createElement('option');
+    o.value = ex.name;
+    o.textContent = ex.name.replace(/_/g, ' ');
+    select.appendChild(o);
+  }
+
+  function loadDraft() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      if (d && typeof d.code === 'string' && EXAMPLES.some((x) => x.name === d.example)) return d;
+    } catch (e) { /* storage unavailable */ }
+    return null;
+  }
+  function saveDraft() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ example: select.value, code: src.value })); } catch (e) { /* ignore */ }
+  }
+
+  function showExample(name, code) {
+    const ex = EXAMPLES.find((x) => x.name === name) || EXAMPLES[0];
+    select.value = ex.name;
+    $('file-name').textContent = ex.name + '.fathom';
+    src.value = code ?? ex.source;
+    src.scrollTop = 0;
+    setErrorLine(0);
+    render();
+  }
+
+  select.addEventListener('change', () => {
+    showExample(select.value);
+    saveDraft();
+    run();
+  });
+
+  // --- running ------------------------------------------------------------
+  const workerUrl = URL.createObjectURL(new Blob([$('worker-source').textContent], { type: 'text/javascript' }));
+  let worker = null;
+  let timer = null;
+  let started = 0;
+
+  function setStatus(text, kind) {
+    status.textContent = text;
+    status.className = 'status ' + (kind || '');
+  }
+
+  function fmtMs(ms) {
+    return ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(2)} s`;
+  }
+
+  function finish() {
+    if (worker) worker.terminate();
+    worker = null;
+    clearInterval(timer);
+    runBtn.disabled = false;
+    stopBtn.disabled = true;
+  }
+
+  function appendText(text) {
+    out.appendChild(document.createTextNode(text));
+  }
+
+  function run() {
+    finish();
+    showTab('out');
+    out.textContent = '';
+    setErrorLine(0);
+    runBtn.disabled = true;
+    stopBtn.disabled = false;
+    started = performance.now();
+    setStatus('Running…', 'busy');
+    timer = setInterval(() => setStatus(`Running… ${fmtMs(performance.now() - started)}`, 'busy'), 200);
+    try {
+      worker = new Worker(workerUrl);
+    } catch (e) {
+      finish();
+      setStatus('Could not start the interpreter in this browser', 'bad');
+      return;
+    }
+    worker.onmessage = (ev) => {
+      const m = ev.data;
+      if (m.type === 'out') {
+        appendText(m.text);
+        out.scrollTop = out.scrollHeight;
+      } else if (m.type === 'done') {
+        finish();
+        if (m.ok) {
+          if (!out.textContent) {
+            const note = document.createElement('span');
+            note.className = 'note';
+            note.textContent = 'The program finished without printing anything. Use print(...) to show values.';
+            out.appendChild(note);
+          }
+          setStatus(`Finished in ${fmtMs(m.ms)}`, 'ok');
+        } else {
+          const e = document.createElement('span');
+          e.className = 'err';
+          e.textContent = m.error;
+          out.appendChild(e);
+          e.scrollIntoView({ block: 'nearest' });
+          setErrorLine(m.line || 0);
+          setStatus(m.line ? `Error on line ${m.line}` : 'Error', 'bad');
+        }
+      }
+    };
+    worker.onerror = (ev) => {
+      ev.preventDefault();
+      finish();
+      const e = document.createElement('span');
+      e.className = 'err';
+      e.textContent = 'The interpreter stopped unexpectedly' + (ev.message ? `: ${ev.message}` : '.');
+      out.appendChild(e);
+      setStatus('Stopped', 'bad');
+    };
+    worker.postMessage({ source: src.value });
+  }
+
+  runBtn.addEventListener('click', run);
+  stopBtn.addEventListener('click', () => {
+    finish();
+    const note = document.createElement('span');
+    note.className = 'note';
+    note.textContent = (out.textContent ? '\n' : '') + `Stopped after ${fmtMs(performance.now() - started)}.`;
+    out.appendChild(note);
+    setStatus('Stopped', 'bad');
+  });
+
+  // --- tabs ----------------------------------------------------------------
+  function showTab(which) {
+    const isOut = which === 'out';
+    $('tab-out').setAttribute('aria-selected', String(isOut));
+    $('tab-ref').setAttribute('aria-selected', String(!isOut));
+    out.hidden = !isOut;
+    $('reference').hidden = isOut;
+  }
+  $('tab-out').addEventListener('click', () => showTab('out'));
+  $('tab-ref').addEventListener('click', () => showTab('ref'));
+  $('builtin-list').innerHTML = [...BUILTINS].sort().map((b) => `<code>${esc(b)}</code>`).join(', ');
+
+  // --- start ---------------------------------------------------------------
+  const draft = loadDraft();
+  showExample(draft ? draft.example : EXAMPLES[0].name, draft ? draft.code : undefined);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+  run();
+})();
+</script>
