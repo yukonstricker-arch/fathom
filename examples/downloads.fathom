@@ -1,0 +1,46 @@
+# downloads.fathom — bits, bytes and bandwidth without the usual confusion.
+# Network speeds are in bits per second (Mbps); file sizes are in bytes (MB, GB).
+# Fathom knows the difference, so the factor of 8 can't be forgotten.
+
+let connections = {
+  "3G phone": 2 Mbps,
+  "home DSL": 25 Mbps,
+  "fibre": 1 Gbps,
+}
+
+let files = [
+  {name: "song.mp3", size: 8 MB},
+  {name: "photo-library.zip", size: 12 GB},
+  {name: "4K movie", size: 60 GB},
+]
+
+fn human_time(t) {
+  if t < 1 min { round(t to s, 1) }
+  else if t < 1 h { round(t to min, 1) }
+  else if t < 2 day { round(t to h, 1) }
+  else { round(t to day, 1) }
+}
+
+for name, speed in connections {
+  print("{name} ({speed}):")
+  for f in files {
+    let t = f.size / speed
+    print("  {f.name}: {human_time(t)}")
+  }
+}
+
+# Streaming budget: how much data does an hour of video use?
+let bitrate = 5 Mbps
+print("")
+print("An hour of video at {bitrate} uses {bitrate * 1 h to GB}.")
+
+# Binary vs decimal: why your 2 TB disk shows up as "1.82 TB"
+let disk = 2 TB
+print("A {disk} disk holds {round(disk to TiB, 2)}.")
+
+# Backups: how long to upload 500 GB at 20 Mbps, if we only upload overnight?
+let backup = 500 GB
+let upload = 20 Mbps
+let nightly = 8 h
+let nights = ceil(magnitude(backup / (upload * nightly)))
+print("Uploading {backup} at {upload}, 8 hours a night, takes {nights} nights.")

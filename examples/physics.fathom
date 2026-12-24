@@ -1,0 +1,52 @@
+# physics.fathom — classic mechanics, with the units checked for you.
+
+let g = 9.81 m/s^2
+
+# How long does it take to fall from a height, and how fast do you land?
+fn fall(height) {
+  let t = sqrt(2 * height / g)
+  let v = g * t
+  {time: t, speed: v}
+}
+
+for h in [1 m, 10 m, 100 m, 828 m] {
+  let f = fall(h)
+  print("Drop from {h}: {round(f.time, 2)}, landing at {round(f.speed to km/h)}")
+}
+
+# Projectile range on flat ground: R = v^2 sin(2θ) / g
+fn projectile_range(speed, angle) {
+  speed ^ 2 * sin(2 * angle) / g
+}
+let v0 = 25 m/s
+var best = nil
+for a in 15..=75 {
+  let angle = a * 1 deg
+  let r = projectile_range(v0, angle)
+  if best == nil or r > best.range { best = {angle: a, range: r} }
+}
+print("Best launch angle: {best.angle}°, range {round(best.range, 1)}")
+
+# Kinetic energy of a car, and the same energy as electricity
+let car = 1500 kg
+let speed = 100 km/h
+let energy = 0.5 * car * speed ^ 2
+print("Kinetic energy at {speed}: {round(energy to kJ)}")
+print("  ...which is {round(energy to Wh, 1)} of electricity")
+print("  ...or enough to lift the car {round(energy / (car * g) to m, 1)} straight up")
+
+# Orbital speed and period of the International Space Station
+let G = 6.674e-11 N*m^2/kg^2
+let earth_mass = 5.972e24 kg
+let earth_radius = 6371 km
+let altitude = 420 km
+let r = earth_radius + altitude
+let orbital_speed = sqrt(G * earth_mass / r) to km/s
+let period = 2 * pi * r / orbital_speed to min
+print("ISS: {round(orbital_speed, 2)}, one orbit every {round(period)}")
+
+# Pressure under water: P = ρ g h
+let water = 1000 kg/m^3
+fn pressure_at(depth) water * g * depth + 1 atm
+print("At 10 m depth: {round(pressure_at(10 m) to atm, 2)}")
+print("And one fathom is {1 fathom to m}.")

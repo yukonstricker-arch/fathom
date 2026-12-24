@@ -1,0 +1,43 @@
+# hello.fathom — a five-minute tour of Fathom.
+# Run it with:  fathom examples/hello.fathom
+
+print("Hello from Fathom!")
+
+# Numbers can carry units. Write the unit right after the number.
+let walk = 3 km + 450 m
+print("I walked {walk}.")                    # 3.45 km
+
+# Units combine and convert automatically.
+let time = 40 min
+let pace = walk / time
+print("That's {pace}, or {pace to km/h}.")
+
+# Mixing up dimensions is caught instead of silently giving nonsense:
+try {
+  let nonsense = walk + time
+} catch err {
+  print("Oops: {err}")
+}
+
+# Everything else is a small, friendly scripting language.
+fn describe(n) {
+  if n % 15 == 0 { "FizzBuzz" }
+  else if n % 3 == 0 { "Fizz" }
+  else if n % 5 == 0 { "Buzz" }
+  else { str(n) }
+}
+print(1..=15 |> map(describe) |> join(" "))
+
+# Lists, maps and pipes
+let planets = [
+  {name: "Mercury", radius: 2439.7 km},
+  {name: "Earth",   radius: 6371 km},
+  {name: "Jupiter", radius: 69911 km},
+]
+for p in planets {
+  let circumference = 2 * pi * p.radius
+  print("{p.name}: {round(circumference to mi)} around")
+}
+
+let biggest = planets |> sort(fn(p) p.radius) |> reverse
+print("Largest: {biggest[0].name}")

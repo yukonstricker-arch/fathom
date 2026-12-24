@@ -1,0 +1,76 @@
+# algorithms.fathom — Fathom is a general-purpose language too.
+
+# Sieve of Eratosthenes
+fn primes_up_to(n) {
+  var is_prime = [true] * (n + 1)
+  is_prime[0] = false
+  is_prime[1] = false
+  var p = 2
+  while p * p <= n {
+    if is_prime[p] {
+      var k = p * p
+      while k <= n {
+        is_prime[k] = false
+        k += p
+      }
+    }
+    p += 1
+  }
+  filter(0..=n, fn(i) is_prime[i])
+}
+print("Primes below 50:", primes_up_to(50))
+
+# Quicksort (functional style)
+fn quicksort(xs) {
+  if len(xs) <= 1 { return xs }
+  let pivot = xs[0]
+  let rest = slice(xs, 1)
+  quicksort(filter(rest, fn(x) x < pivot)) + [pivot] + quicksort(filter(rest, fn(x) x >= pivot))
+}
+print("Sorted:", quicksort([38, 27, 43, 3, 9, 82, 10]))
+
+# Quicksort works on quantities too — units are compared correctly
+print("Sorted lengths:", quicksort([1 mi, 1 km, 800 m, 3000 ft]))
+
+# Binary search
+fn binary_search(xs, target) {
+  var lo = 0
+  var hi = len(xs) - 1
+  while lo <= hi {
+    let mid = floor((lo + hi) / 2)
+    if xs[mid] == target { return mid }
+    if xs[mid] < target { lo = mid + 1 } else { hi = mid - 1 }
+  }
+  nil
+}
+let sorted = primes_up_to(100)
+print("Index of 61:", binary_search(sorted, 61), "| index of 60:", binary_search(sorted, 60))
+
+# Memoized Fibonacci with a map
+var memo = {}
+fn fib(n) {
+  if n < 2 { return n }
+  if has(memo, n) { return memo[n] }
+  let v = fib(n - 1) + fib(n - 2)
+  memo[n] = v
+  v
+}
+print("fib(70) =", fib(70))
+
+# Word frequencies
+let text = "the quick brown fox jumps over the lazy dog the fox"
+var freq = {}
+for w in split(text) { freq[w] = get(freq, w, 0) + 1 }
+let top = keys(freq) |> sort(fn(w) -freq[w]) |> slice(0, 3)
+print("Most common:", map(top, fn(w) "{w} ×{freq[w]}") |> join(", "))
+
+# Greatest common divisor (Euclid) and a closure-based counter
+fn gcd(a, b) if b == 0 { a } else { gcd(b, a % b) }
+print("gcd(1071, 462) =", gcd(1071, 462))
+
+fn make_counter() {
+  var n = 0
+  fn() { n += 1; n }
+}
+let next_id = make_counter()
+print("ids:", [next_id(), next_id(), next_id()])

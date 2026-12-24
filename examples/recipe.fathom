@@ -1,0 +1,37 @@
+# recipe.fathom — scale a recipe and convert between kitchen units.
+
+let pancakes = {
+  serves: 4,
+  ingredients: [
+    {item: "flour", amount: 1.5 cup},
+    {item: "milk", amount: 1.25 cup},
+    {item: "sugar", amount: 2 tbsp},
+    {item: "baking powder", amount: 3.5 tsp},
+    {item: "butter", amount: 3 tbsp},
+    {item: "salt", amount: 0.25 tsp},
+  ],
+}
+
+# Show each amount in the most natural kitchen unit
+fn kitchen(volume) {
+  if volume >= 0.25 cup { "{round(volume to cup, 2)}" }
+  else if volume >= 1 tbsp { "{round(volume to tbsp, 1)}" }
+  else { "{round(volume to tsp, 2)}" }
+}
+
+fn scale(recipe, people) {
+  let factor = people / recipe.serves
+  map(recipe.ingredients, fn(i) {item: i.item, amount: i.amount * factor})
+}
+
+for people in [2, 10] {
+  print("Pancakes for {people}:")
+  for i in scale(pancakes, people) {
+    print("  {kitchen(i.amount)} {i.item}  ({round(i.amount to mL)})")
+  }
+}
+
+# Oven temperatures: offset scales are functions, not units
+let oven = fahrenheit(350)
+print("")
+print("Bake at 350°F = {round(to_celsius(oven))}°C = {round(oven)}")

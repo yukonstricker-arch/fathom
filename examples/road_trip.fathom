@@ -1,0 +1,43 @@
+# road_trip.fathom — plan a drive with your own units (money!).
+
+# Money isn't a physical unit, so declare it. `unit usd` creates a brand new
+# kind of thing; `unit eur = 1.08 usd` defines one unit in terms of another.
+unit usd
+unit eur = 1.08 usd
+unit gbp = 1.27 usd
+
+let legs = [
+  {from: "Lisbon",  to: "Madrid",    distance: 625 km, speed: 105 km/h},
+  {from: "Madrid",  to: "Barcelona", distance: 621 km, speed: 110 km/h},
+  {from: "Barcelona", to: "Lyon",    distance: 643 km, speed: 100 km/h},
+]
+
+let consumption = 6.5 L / (100 km)   # the car's fuel use
+let fuel_price = 1.79 eur/L
+
+var total_distance = 0 km
+var total_time = 0 h
+var total_cost = 0 usd
+
+for leg in legs {
+  let time = leg.distance / leg.speed
+  let fuel = leg.distance * consumption
+  let cost = fuel * fuel_price
+  total_distance += leg.distance
+  total_time += time
+  total_cost += cost
+  print("{leg.from} → {leg.to}: {leg.distance} in {round(time to h, 1)}, {round(fuel to L, 1)} of fuel, {fixed(cost to eur, 2)}")
+}
+
+print("")
+print("Total: {total_distance} ({round(total_distance to mi)})")
+print("Driving time: {round(total_time, 1)}")
+print("Fuel cost: {fixed(total_cost, 2)} = {fixed(total_cost to eur, 2)} = {fixed(total_cost to gbp, 2)}")
+
+# Fuel economy the American way
+let mpg = 1 / consumption to mi/gal
+print("The car does {round(mpg, 1)}")
+
+# How many breaks? One every 2 hours of driving.
+let breaks = floor(magnitude(total_time / (2 h)))
+print("Plan for {breaks} breaks.")

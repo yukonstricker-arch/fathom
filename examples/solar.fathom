@@ -1,0 +1,39 @@
+# solar.fathom — is a rooftop solar system worth it?
+
+unit usd
+
+let panels = 16
+let panel_power = 400 W            # peak power per panel
+let sun_hours = 4.5 h/day          # average full-sun hours per day
+let efficiency = 85 percent        # inverter + wiring losses
+let price = 0.17 usd/kWh           # what the utility charges
+let install_cost = 14500 usd
+
+let system = panels * panel_power to kW
+let daily = system * sun_hours * efficiency to kWh/day
+let yearly = daily * 1 year to kWh
+let savings = yearly * price
+
+print("System size: {system}")
+print("Energy per day: {round(daily, 1)}")
+print("Energy per year: {round(yearly)}")
+print("Savings per year: {fixed(savings, 2)}")
+print("Payback time: {round(install_cost / savings * 1 year to years, 1)}")
+
+# What does a day of that energy look like?
+let kettle = 2 kW * 3 min to kWh   # boiling a kettle
+let ev_efficiency = 17 kWh / (100 km)
+print("")
+print("One day of solar energy could:")
+print("  boil a kettle {floor(magnitude(daily * 1 day / kettle))} times")
+print("  drive an electric car {round(daily * 1 day / ev_efficiency to km)}")
+
+# Monthly production with seasonal variation (simple cosine model)
+print("")
+let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+for i, m in months {
+  let season = 1 + 0.35 * cos((i - 5.5) / 12 * 1 turn)
+  let produced = daily * season * 30 day to kWh
+  let bar = "█" * round(magnitude(produced) / 25)
+  print("{m} {bar} {round(produced)}")
+}
