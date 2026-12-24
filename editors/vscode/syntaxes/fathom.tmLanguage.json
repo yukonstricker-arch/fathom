@@ -1,0 +1,151 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Fathom",
+  "scopeName": "source.fathom",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "include": "#unit-decl"
+    },
+    {
+      "include": "#conversion"
+    },
+    {
+      "include": "#quantity"
+    },
+    {
+      "include": "#keyword"
+    },
+    {
+      "include": "#constant"
+    },
+    {
+      "include": "#function"
+    },
+    {
+      "include": "#operator"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.number-sign.fathom",
+      "match": "#.*$"
+    },
+    "string": {
+      "name": "string.quoted.double.fathom",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.fathom",
+          "match": "\\\\(?:[ntr0\\\\\"{}]|u\\{[0-9a-fA-F]+\\})"
+        },
+        {
+          "name": "meta.interpolation.fathom",
+          "begin": "\\{",
+          "end": "\\}",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.section.interpolation.begin.fathom"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.interpolation.end.fathom"
+            }
+          },
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        }
+      ]
+    },
+    "unit-decl": {
+      "match": "\\b(unit)\\s+([A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.other.unit.fathom"
+        },
+        "2": {
+          "name": "entity.name.type.unit.fathom"
+        }
+      }
+    },
+    "conversion": {
+      "match": "\\b(to)\\b(?!\\s*:)\\s*((?:(?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?)|\\((?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?)(?:[*/·](?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?))*\\))(?:[*/·](?:(?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?)|\\((?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?)(?:[*/·](?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?))*\\)))*)",
+      "captures": {
+        "1": {
+          "name": "keyword.operator.conversion.fathom"
+        },
+        "2": {
+          "name": "support.type.unit.fathom"
+        }
+      }
+    },
+    "quantity": {
+      "match": "(?<![A-Za-z0-9_])((?:[0-9][0-9_]*(?:\\.[0-9]+)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(?:[ \\t]*(?!(?:let|var|fn|return|if|else|while|for|in|break|continue|and|or|not|to|unit|try|catch|true|false|nil)\\b)((?:(?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?)|\\((?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?)(?:[*/·](?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?))*\\))(?:[*/·](?:(?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?)|\\((?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?)(?:[*/·](?:[A-Za-z_µμΩ][A-Za-z0-9_µμΩ]*(?:\\^-?[0-9]+|[²³¹⁰-⁹⁻]+)?))*\\)))*))?",
+      "captures": {
+        "1": {
+          "name": "constant.numeric.fathom"
+        },
+        "2": {
+          "name": "support.type.unit.fathom"
+        }
+      }
+    },
+    "keyword": {
+      "patterns": [
+        {
+          "name": "keyword.control.fathom",
+          "match": "\\b(if|else|while|for|in|break|continue|return|try|catch)\\b"
+        },
+        {
+          "name": "storage.type.fathom",
+          "match": "\\b(let|var|fn|unit)\\b"
+        },
+        {
+          "name": "keyword.operator.logical.fathom",
+          "match": "\\b(and|or|not)\\b"
+        }
+      ]
+    },
+    "constant": {
+      "name": "constant.language.fathom",
+      "match": "\\b(true|false|nil|inf|pi|tau)\\b"
+    },
+    "function": {
+      "patterns": [
+        {
+          "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.fathom"
+            },
+            "2": {
+              "name": "entity.name.function.fathom"
+            }
+          }
+        },
+        {
+          "name": "support.function.builtin.fathom",
+          "match": "\\b(abs|acos|all|any|asin|assert|atan|atan2|ceil|celsius|clock|contains|cos|dim|ends_with|error|exp|fahrenheit|filter|fixed|floor|get|has|index_of|insert|int|join|keys|len|list|log|log10|lower|magnitude|map|max|min|num|pop|print|push|random|random_int|range|reduce|remove|replace|reverse|round|sin|slice|sort|split|sqrt|starts_with|str|sum|tan|to_celsius|to_fahrenheit|trim|type|unit_of|upper|values|zip)\\b(?=\\s*\\()"
+        },
+        {
+          "name": "entity.name.function.call.fathom",
+          "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()"
+        }
+      ]
+    },
+    "operator": {
+      "name": "keyword.operator.fathom",
+      "match": "\\|>|\\?\\?|\\.\\.=|\\.\\.|==|!=|<=|>=|\\+=|-=|\\*=|/=|[-+*/%^=<>]"
+    }
+  }
+}

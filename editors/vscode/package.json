@@ -1,0 +1,23 @@
+{
+  "name": "fathom-language",
+  "displayName": "Fathom",
+  "description": "Syntax highlighting for the Fathom language (numbers that know their units).",
+  "version": "1.0.0",
+  "publisher": "fathom-lang",
+  "license": "MIT",
+  "engines": { "vscode": "^1.60.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [{
+      "id": "fathom",
+      "aliases": ["Fathom", "fathom"],
+      "extensions": [".fathom"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "fathom",
+      "scopeName": "source.fathom",
+      "path": "./syntaxes/fathom.tmLanguage.json"
+    }]
+  }
+}
